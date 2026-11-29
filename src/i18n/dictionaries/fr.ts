@@ -37,7 +37,7 @@ export const fr = {
   },
   home: {
     eyebrow: "Complexe sportif et de loisirs",
-    title: "Jouer, nager, se retrouver.",
+    title: "Jouer, nager, se retrouverrrrrrrrr.",
     lede: "Sept lieux, chacun avec sa fiche. Seuls les terrains se réservent au créneau.",
     loading: "Chargement des installations…",
   },
