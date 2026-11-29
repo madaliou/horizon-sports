@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Suspense } from "react"
 
 import { AdminFrame } from "@/components/admin/admin-frame"
+import { getAccountIdentity } from "@/lib/auth/identity"
 import { requireStaff } from "@/lib/auth/session"
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -14,5 +15,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
 async function AdminGate({ children }: { children: ReactNode }) {
   const auth = await requireStaff()
-  return <AdminFrame auth={auth}>{children}</AdminFrame>
+  const identity = await getAccountIdentity(auth.id)
+  return (
+    <AdminFrame auth={auth} identity={identity}>
+      {children}
+    </AdminFrame>
+  )
 }
