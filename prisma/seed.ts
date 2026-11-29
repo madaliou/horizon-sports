@@ -1,0 +1,192 @@
+import { statSync } from "node:fs"
+import { join } from "node:path"
+
+import { hash } from "@node-rs/argon2"
+import { PrismaClient } from "@prisma/client"
+
+import { categoryCatalog, complexCatalog, facilityCatalog } from "./catalog"
+import { PERMISSIONS, ROLE_PERMISSIONS, ROLES } from "../src/modules/auth/permissions"
+
+const prisma = new PrismaClient()
+
+async function main() {
+  const email = process.env.ADMIN_EMAIL?.toLowerCase()
+  const password = process.env.ADMIN_PASSWORD
+  if (!email || !password || password.length < 8) {
+    throw new Error("ADMIN_EMAIL et ADMIN_PASSWORD sont requis pour le seed.")
+  }
+
+  for (const permission of PERMISSIONS) {
+    await prisma.permission.upsert({
+      where: { code: permission.code },
+      update: { module: permission.module, description: permission.description },
+      create: permission,
+    })
+  }
+
+  for (const role of ROLES) {
+    const saved = await prisma.role.upsert({
+      where: { code: role.code },
+      update: { name: role.name, isSystem: true },
+      create: { code: role.code, name: role.name, isSystem: true },
+    })
+    const grants = ROLE_PERMISSIONS[role.code]
+    await prisma.rolePermission.deleteMany({ where: { roleId: saved.id } })
+    const permissions = await prisma.permission.findMany({
+      where: { code: { in: [...grants] } },
+      select: { id: true },
+    })
+    await prisma.rolePermission.createMany({
+      data: permissions.map((permission) => ({
+        roleId: saved.id,
+        permissionId: permission.id,
+      })),
+    })
+  }
+
+  const passwordHash = await hash(password, {
+    memoryCost: 19456,
+    timeCost: 2,
+    parallelism: 1,
+  })
+  const admin = await prisma.user.upsert({
+    where: { email },
+    update: { passwordHash, status: "ACTIVE", deletedAt: null, failedLoginCount: 0, lockedUntil: null },
+    create: { email, passwordHash, status: "ACTIVE" },
+  })
+  const superAdmin = await prisma.role.findUniqueOrThrow({ where: { code: "SUPER_ADMIN" } })
+  await prisma.userRole.upsert({
+    where: { userId_roleId: { userId: admin.id, roleId: superAdmin.id } },
+    update: {},
+    create: { userId: admin.id, roleId: superAdmin.id },
+  })
+
+  await seedCatalog(prisma)
+  await seedStandInPhotos(prisma)
+}
+
+async function seedCatalog(db: PrismaClient) {
+  const profile = await db.complexProfile.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      name: complexCatalog.name,
+      slogan: complexCatalog.slogan,
+      sloganEn: complexCatalog.sloganEn,
+      description: complexCatalog.description,
+      descriptionEn: complexCatalog.descriptionEn,
+      currency: "XOF",
+    },
+  })
+  if (!profile.sloganEn && profile.slogan === complexCatalog.slogan) {
+    await db.complexProfile.update({ where: { id: "default" }, data: { sloganEn: complexCatalog.sloganEn } })
+  }
+  if (!profile.descriptionEn && profile.description === complexCatalog.description) {
+    await db.complexProfile.update({
+      where: { id: "default" },
+      data: { descriptionEn: complexCatalog.descriptionEn },
+    })
+  }
+
+  for (const category of categoryCatalog) {
+    await db.facilityCategory.upsert({
+      where: { code: category.code },
+      update: { name: category.name, nameEn: category.nameEn, sortOrder: category.sortOrder },
+      create: category,
+    })
+  }
+
+  for (const facility of facilityCatalog) {
+    const category = await db.facilityCategory.findUniqueOrThrow({ where: { code: facility.category } })
+    await db.facility.upsert({
+      where: { code: facility.code },
+      update: {
+        categoryId: category.id,
+        slug: facility.slug,
+        name: facility.name,
+        nameEn: facility.nameEn,
+        description: facility.description,
+        descriptionEn: facility.descriptionEn,
+        bookingMode: facility.bookingMode,
+        isPublic: true,
+      },
+      create: {
+        categoryId: category.id,
+        code: facility.code,
+        slug: facility.slug,
+        name: facility.name,
+        nameEn: facility.nameEn,
+        description: facility.description,
+        descriptionEn: facility.descriptionEn,
+        bookingMode: facility.bookingMode,
+        isPublic: true,
+      },
+    })
+  }
+}
+
+// Photos Unsplash, licence libre, en attendant les photos du complexe.
+// Elles ne sont posées que si le lieu n’a encore aucune image.
+const standInPhotos = [
+  { code: "GYM", file: "gym.jpg", alt: "Haltères dans une salle de sport", altEn: "Dumbbells in a gym" },
+  { code: "POOL", file: "piscine.jpg", alt: "Bassin extérieur au soleil", altEn: "Outdoor pool in the sun" },
+  {
+    code: "FOOTBALL_LARGE",
+    file: "grand-terrain.jpg",
+    alt: "Grand terrain de football et ses buts",
+    altEn: "Large football pitch and its goals",
+  },
+  {
+    code: "FOOTBALL_SMALL",
+    file: "petit-terrain.jpg",
+    alt: "Match de football sous les projecteurs",
+    altEn: "Football match under floodlights",
+  },
+  {
+    code: "TENNIS",
+    file: "tennis.jpg",
+    alt: "Joueur au service sur un court de tennis",
+    altEn: "Player serving on a tennis court",
+  },
+  { code: "BASKETBALL", file: "basket.jpg", alt: "Ballon de basketball sous le panier", altEn: "Basketball under the hoop" },
+  { code: "RESTAURANT", file: "bar.jpg", alt: "Salle d’un restaurant dressée", altEn: "Restaurant dining room, tables set" },
+]
+
+async function seedStandInPhotos(db: PrismaClient) {
+  for (const photo of standInPhotos) {
+    const facility = await db.facility.findUnique({
+      where: { code: photo.code },
+      select: { id: true, images: { select: { id: true } } },
+    })
+    if (!facility) continue
+    if (facility.images.length > 0) {
+      await db.facilityImage.updateMany({
+        where: { facilityId: facility.id, alt: photo.alt, altEn: null },
+        data: { altEn: photo.altEn },
+      })
+      continue
+    }
+
+    const key = `images/lieux/${photo.file}`
+    const sizeBytes = statSync(join(process.cwd(), "public", key)).size
+    const file = await db.storedFile.upsert({
+      where: { key },
+      update: { filename: photo.file, mimeType: "image/jpeg", sizeBytes },
+      create: { key, filename: photo.file, mimeType: "image/jpeg", sizeBytes },
+    })
+    await db.facilityImage.create({
+      data: { facilityId: facility.id, fileId: file.id, alt: photo.alt, altEn: photo.altEn, sortOrder: 50 },
+    })
+  }
+}
+
+main()
+  .then(async () => {
+    await prisma.$disconnect()
+  })
+  .catch(async (error: unknown) => {
+    console.error(error)
+    await prisma.$disconnect()
+    process.exit(1)
+  })
