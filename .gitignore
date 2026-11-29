@@ -36,6 +36,9 @@ yarn-error.log*
 .env.*.local
 !.env.example
 
+# exports de base locaux
+/backups/
+
 # vercel
 .vercel
 
