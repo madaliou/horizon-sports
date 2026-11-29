@@ -12,6 +12,7 @@ const ERROR_BY_STATUS: Record<number, keyof Strings["errors"]> = {
   400: "invalid",
   401: "credentials",
   409: "exists",
+  403: "forbidden",
   429: "locked",
 }
 
@@ -53,7 +54,8 @@ export function AuthForm({
       body: JSON.stringify(payload),
     })
     if (!response.ok) {
-      setError(strings.errors[ERROR_BY_STATUS[response.status] ?? "generic"])
+      const key = response.status >= 500 ? "server" : (ERROR_BY_STATUS[response.status] ?? "generic")
+      setError(strings.errors[key])
       setPending(false)
       return
     }

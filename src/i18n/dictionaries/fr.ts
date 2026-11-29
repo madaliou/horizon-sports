@@ -193,6 +193,8 @@ export const fr = {
       credentials: "Identifiants incorrects.",
       exists: "Un compte existe déjà avec cet email.",
       locked: "Compte temporairement bloqué. Réessayez plus tard.",
+      forbidden: "La connexion a été refusée. Vérifiez que vous êtes sur l’adresse officielle du site.",
+      server: "Le serveur ne répond pas correctement. Réessayez plus tard.",
       generic: "La demande a échoué.",
     },
   },

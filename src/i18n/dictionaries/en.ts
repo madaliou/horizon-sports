@@ -195,6 +195,8 @@ export const en: Dictionary = {
       credentials: "Incorrect email or password.",
       exists: "An account already exists with this email.",
       locked: "Account temporarily locked. Try again later.",
+      forbidden: "Sign-in was refused. Check that you are on the official site address.",
+      server: "The server is not responding correctly. Try again later.",
       generic: "The request failed.",
     },
   },
