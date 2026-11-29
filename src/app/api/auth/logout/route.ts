@@ -10,6 +10,6 @@ export async function POST(request: Request) {
     await revokeSession(token)
     return clearSessionResponse()
   } catch (error) {
-    return errorResponse(error)
+    return errorResponse(error, request)
   }
 }

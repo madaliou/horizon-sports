@@ -14,6 +14,6 @@ export async function POST(request: Request) {
     const session = await loginAccount(parsed.data, requestMeta(request))
     return sessionResponse(session)
   } catch (error) {
-    return errorResponse(error)
+    return errorResponse(error, request)
   }
 }

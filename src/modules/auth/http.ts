@@ -37,11 +37,12 @@ export function clearSessionResponse() {
   return response
 }
 
-export function errorResponse(error: unknown) {
+export function errorResponse(error: unknown, request?: Request) {
   if (error instanceof AppError) {
     return NextResponse.json({ error: error.message }, { status: error.status })
   }
-  logger.error("request.failed", { name: error instanceof Error ? error.name : "unknown" })
+  const context = request ? { method: request.method, path: new URL(request.url).pathname } : undefined
+  logger.exception("request.failed", error, context)
   return NextResponse.json({ error: "Erreur interne." }, { status: 500 })
 }
 

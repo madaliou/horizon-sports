@@ -10,6 +10,6 @@ export async function GET(request: NextRequest) {
     const facilities = await listPublicFacilities(hasLocale(lang) ? lang : defaultLocale)
     return NextResponse.json({ facilities })
   } catch (error) {
-    return errorResponse(error)
+    return errorResponse(error, request)
   }
 }

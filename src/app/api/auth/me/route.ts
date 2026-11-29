@@ -4,7 +4,7 @@ import { AppError } from "@/lib/errors"
 import { getAuthContext, isStaff } from "@/lib/auth/session"
 import { errorResponse } from "@/modules/auth/http"
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const auth = await getAuthContext()
     if (!auth) throw new AppError("Authentification requise.", 401)
@@ -18,6 +18,6 @@ export async function GET() {
       },
     })
   } catch (error) {
-    return errorResponse(error)
+    return errorResponse(error, request)
   }
 }

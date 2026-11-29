@@ -17,7 +17,8 @@ export function getEnv(): AppEnv {
   if (cached) return cached
   const parsed = schema.safeParse(process.env)
   if (!parsed.success) {
-    throw new Error("Variables d'environnement incomplètes.")
+    const names = [...new Set(parsed.error.issues.map((issue) => issue.path.map(String).join(".")))]
+    throw new Error(`Variables d'environnement incomplètes ou invalides : ${names.join(", ")}.`)
   }
   cached = parsed.data
   return cached

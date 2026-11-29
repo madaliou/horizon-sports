@@ -13,6 +13,6 @@ export async function GET(request: NextRequest, context: { params: Promise<{ slu
     if (!facility) throw new AppError("Installation introuvable.", 404)
     return NextResponse.json({ facility })
   } catch (error) {
-    return errorResponse(error)
+    return errorResponse(error, request)
   }
 }
