@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { Suspense } from "react"
 
 import { pitchOrder } from "@/components/public/facility-icons"
 import { getDictionary, pageMetadata } from "@/i18n/server"
@@ -18,6 +19,15 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PricesPage() {
+  const { t } = await getDictionary()
+  return (
+    <Suspense fallback={<p className="px-5 py-16 text-sm text-muted">{t.common.loading}</p>}>
+      <PricesBody />
+    </Suspense>
+  )
+}
+
+async function PricesBody() {
   const { lang, t, href } = await getDictionary()
   const facilities = await listPublicFacilities(lang)
   const pitches = facilities
