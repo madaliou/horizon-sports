@@ -4,6 +4,7 @@ import { localePath, pick, type Locale } from "@/i18n/config"
 import { dictionaryFor } from "@/i18n/dictionaries"
 import { formatXof } from "@/lib/money"
 import { prisma } from "@/lib/prisma"
+import { BOOKING_HORIZON_DAYS } from "@/modules/bookings/slots"
 
 const ORDER = [
   "GYM",
@@ -220,14 +221,41 @@ export function facilityAction(
   facility: { code: string; slug: string; bookingMode: "EXCLUSIVE" | "NONE" },
   lang: Locale = "fr",
 ) {
-  const actions = dictionaryFor(lang).facilities.actions
+  const copy = dictionaryFor(lang)
+  const home = `${localePath(lang, "/")}`
   const page = localePath(lang, `/installations/${facility.slug}`)
-  if (facility.bookingMode === "EXCLUSIVE") {
-    return { href: `${localePath(lang, "/connexion")}?next=${page}`, label: actions.book }
-  }
-  if (facility.code === "GYM") return { href: `${page}#formules`, label: actions.plans }
-  if (facility.code === "POOL") return { href: `${page}#acces`, label: actions.access }
-  return { href: page, label: actions.discover }
+  if (facility.bookingMode === "EXCLUSIVE") return { href: `${home}#reserver`, label: copy.facilities.actions.book }
+  if (facility.code === "GYM") return { href: `${home}?parcours=salle#reserver`, label: copy.home.subscribe }
+  if (facility.code === "POOL") return { href: `${home}?parcours=piscine#reserver`, label: copy.home.subscribe }
+  return { href: page, label: copy.facilities.actions.discover }
+}
+
+export async function listPitchHolds(pitches: { id: string; path: string }[]) {
+  await connection()
+  if (pitches.length === 0) return []
+  const from = new Date()
+  from.setHours(0, 0, 0, 0)
+  const to = new Date(from)
+  to.setDate(to.getDate() + BOOKING_HORIZON_DAYS + 1)
+  const rows = await prisma.booking.findMany({
+    where: {
+      facilityId: { in: pitches.map((pitch) => pitch.id) },
+      startsAt: { lt: to },
+      endsAt: { gt: from },
+      status: { in: ["CONFIRMED", "COMPLETED", "HOLD", "PENDING_VALIDATION"] },
+    },
+    select: { facilityId: true, startsAt: true, endsAt: true, status: true, holdExpiresAt: true, kind: true },
+  })
+  const now = new Date()
+  const pathOf = new Map(pitches.map((pitch) => [pitch.id, pitch.path]))
+  return rows.flatMap((row) => {
+    if (!row.facilityId) return []
+    if (row.status === "HOLD" && (!row.holdExpiresAt || row.holdExpiresAt <= now)) return []
+    if (row.status === "PENDING_VALIDATION" && row.kind !== "ADMIN_BLOCK") return []
+    const path = pathOf.get(row.facilityId)
+    if (!path) return []
+    return [{ path, start: row.startsAt.toISOString(), end: row.endsAt.toISOString() }]
+  })
 }
 
 function formatClock(value: Date, lang: Locale) {

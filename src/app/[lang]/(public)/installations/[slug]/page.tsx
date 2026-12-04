@@ -4,10 +4,16 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
 import { PlaceFrame } from "@/components/public/place-card"
+import { pick, type Locale } from "@/i18n/config"
 import { alternates, getDictionary } from "@/i18n/server"
+import { formatXof } from "@/lib/money"
+import { isSlotStart } from "@/modules/bookings/slots"
 import { facilityAction, getPublicFacility } from "@/modules/facilities/public"
+import { poolOffers } from "@/modules/offers/pool"
+import { listGymPlans } from "@/modules/subscriptions/plans"
 
 type Params = Promise<{ slug: string }>
+type Search = Promise<{ date?: string; time?: string }>
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params
@@ -21,22 +27,28 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   }
 }
 
-export default async function FacilityPage({ params }: { params: Params }) {
+export default async function FacilityPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { t } = await getDictionary()
   return (
     <Suspense fallback={<p className="px-5 py-16 text-sm text-muted">{t.common.loading}</p>}>
-      <FacilityArticle params={params} />
+      <FacilityArticle params={params} searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function FacilityArticle({ params }: { params: Params }) {
+async function FacilityArticle({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { slug } = await params
-  const { lang, t } = await getDictionary()
+  const query = await searchParams
+  const { lang, t, href } = await getDictionary()
   const facility = await getPublicFacility(slug, lang)
   if (!facility) notFound()
   const action = facilityAction(facility, lang)
   const f = t.facilities
+  const gymPlans = facility.code === "GYM" ? await listGymPlans(lang) : []
+  const requested = facility.bookingMode === "EXCLUSIVE" ? slotRange(query.date, query.time, lang) : null
+  const exclusiveHref = `${href("/")}#reserver`
+  const journeyHref =
+    facility.code === "GYM" ? `${href("/")}?parcours=salle#reserver` : facility.code === "POOL" ? `${href("/")}?parcours=piscine#reserver` : null
 
   return (
     <article className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-5 py-16 md:py-24">
@@ -48,11 +60,27 @@ async function FacilityArticle({ params }: { params: Params }) {
         </div>
         <div className="flex flex-col items-start gap-3">
           {facility.status === "MAINTENANCE" ? <p className="text-sm">{f.maintenance}</p> : null}
-          <Link href={action.href} className="rounded-full bg-accent px-5 py-3 text-sm text-accent-foreground">
-            {action.label}
-          </Link>
-          {facility.bookingMode === "EXCLUSIVE" ? (
-            <p className="max-w-xs text-sm text-muted">{f.bookingNote}</p>
+          {facility.bookingMode === "EXCLUSIVE" && requested ? null : (
+            <Link
+              href={journeyHref ?? (facility.bookingMode === "EXCLUSIVE" ? exclusiveHref : action.href)}
+              className={
+                journeyHref || facility.bookingMode === "EXCLUSIVE"
+                  ? "rounded-full bg-[#1e2a4a] px-5 py-3 text-sm text-[#f6edd0]"
+                  : "rounded-full bg-accent px-5 py-3 text-sm text-accent-foreground"
+              }
+            >
+              {journeyHref ? t.home.reserve : action.label}
+            </Link>
+          )}
+          {requested ? (
+            <div className="w-full max-w-sm rounded-2xl border border-[#1e2a4a]/10 bg-[#f6f1e7] px-5 py-4 text-[#1e2a4a]">
+              <span className="text-[11px] tracking-[0.16em] text-[#1e2a4a]/55 uppercase">{f.requested}</span>
+              <p className="mt-2 font-display text-3xl leading-none">{facility.name}</p>
+              <p className="mt-3 text-sm">{requested.when}</p>
+              <p className="mt-1 font-display text-2xl">{requested.start} – {requested.end}</p>
+              <p className="mt-3 text-sm text-[#1e2a4a]/60">{t.home.note}</p>
+              <p className="text-sm text-[#1e2a4a]/60">{t.home.locksAfterPay}</p>
+            </div>
           ) : null}
         </div>
       </header>
@@ -158,8 +186,27 @@ async function FacilityArticle({ params }: { params: Params }) {
       {facility.code === "GYM" ? (
         <section id="formules" className="border-t border-line pt-10">
           <h2 className="font-display text-3xl">{f.plans}</h2>
-          {facility.plans.length === 0 ? (
+          {gymPlans.length === 0 && facility.plans.length === 0 ? (
             <p className="mt-4 text-muted">{f.plansMissing}</p>
+          ) : gymPlans.length > 0 ? (
+            <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {gymPlans.map((plan) => (
+                <li key={plan.code}>
+                  <Link
+                    href={`${href("/")}?parcours=salle&formule=${plan.code}#reserver`}
+                    className="flex h-full flex-col rounded-2xl border border-[#1e2a4a]/10 bg-[#f6f1e7] px-4 py-4 text-[#1e2a4a]"
+                  >
+                    <span className="text-sm">{plan.name}</span>
+                    <span className="mt-3 font-display text-3xl leading-none tabular-nums">
+                      {formatXof(plan.price)} <span className="font-sans text-sm">{t.common.currency}</span>
+                    </span>
+                    <span className="mt-2 text-sm text-[#1e2a4a]/60">
+                      {plan.sessionCount === 1 ? t.receipt.oneSession : `${plan.durationDays} ${f.days}`}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           ) : (
             <ul className="mt-6 grid gap-4 md:grid-cols-2">
               {facility.plans.map((plan) => (
@@ -199,6 +246,21 @@ async function FacilityArticle({ params }: { params: Params }) {
         <section id="acces" className="border-t border-line pt-10">
           <h2 className="font-display text-3xl">{f.access}</h2>
           <p className="mt-4 max-w-2xl leading-7 text-muted">{f.accessText}</p>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {poolOffers.map((offer) => (
+              <li key={offer.code}>
+                <Link
+                  href={`${href("/")}?parcours=piscine&formule=${offer.code}#reserver`}
+                  className="flex h-full flex-col rounded-2xl border border-[#1e2a4a]/10 bg-[#f6f1e7] px-4 py-4 text-[#1e2a4a]"
+                >
+                  <span className="text-sm">{pick(lang, offer.name, offer.nameEn)}</span>
+                  <span className="mt-3 font-display text-3xl leading-none tabular-nums">
+                    {formatXof(offer.amount)} <span className="font-sans text-sm">{t.common.currency}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
@@ -210,4 +272,21 @@ async function FacilityArticle({ params }: { params: Params }) {
       ) : null}
     </article>
   )
+}
+
+function slotRange(date: string | undefined, time: string | undefined, lang: Locale) {
+  if (!date || !time || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null
+  const [year, month, day] = date.split("-").map(Number)
+  const [hour, minute] = time.split(":").map(Number)
+  if (!isSlotStart(hour, minute)) return null
+  const value = new Date(Date.UTC(year, month - 1, day, hour, minute))
+  if (Number.isNaN(value.getTime())) return null
+  const end = new Date(value.getTime() + 90 * 60 * 1000)
+  const locale = lang === "en" ? "en-GB" : "fr-FR"
+  const clock = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })
+  return {
+    when: new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(value),
+    start: clock.format(value),
+    end: clock.format(end),
+  }
 }

@@ -14,7 +14,7 @@ export function LanguageSwitch({ lang, label, title }: { lang: Locale; label: st
       hrefLang={target}
       lang={target}
       title={title}
-      className="rounded-full border border-line px-3 py-1.5 text-xs tracking-[0.12em] uppercase transition hover:border-accent hover:text-accent"
+      className="rounded-full border border-[#f3e6b2]/50 px-3 py-1.5 text-xs tracking-[0.12em] text-[#f6edd0] uppercase transition hover:border-[#f3e6b2] hover:text-[#f3e6b2]"
     >
       <span aria-hidden="true">{target}</span>
       <span className="sr-only">{label}</span>

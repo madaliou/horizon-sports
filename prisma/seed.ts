@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { hash } from "@node-rs/argon2"
 import { PrismaClient } from "@prisma/client"
 
-import { categoryCatalog, complexCatalog, facilityCatalog } from "./catalog"
+import { categoryCatalog, complexCatalog, facilityCatalog, gymPlanCatalog } from "./catalog"
 import { PERMISSIONS, ROLE_PERMISSIONS, ROLES } from "../src/modules/auth/permissions"
 
 const prisma = new PrismaClient()
@@ -122,6 +122,29 @@ async function seedCatalog(db: PrismaClient) {
         bookingMode: facility.bookingMode,
         isPublic: true,
       },
+    })
+  }
+
+  const gym = await db.facility.findUnique({ where: { code: "GYM" } })
+  if (!gym) return
+  for (const plan of gymPlanCatalog) {
+    const saved = await db.subscriptionPlan.upsert({
+      where: { code: plan.code },
+      update: {
+        name: plan.name,
+        nameEn: plan.nameEn,
+        description: plan.description,
+        descriptionEn: plan.descriptionEn,
+        price: plan.price,
+        durationDays: plan.durationDays,
+        status: "ACTIVE",
+      },
+      create: { ...plan, currency: "XOF", status: "ACTIVE" },
+    })
+    await db.subscriptionPlanFacility.upsert({
+      where: { planId_facilityId: { planId: saved.id, facilityId: gym.id } },
+      update: {},
+      create: { planId: saved.id, facilityId: gym.id },
     })
   }
 }

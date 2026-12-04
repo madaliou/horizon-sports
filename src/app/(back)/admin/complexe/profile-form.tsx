@@ -45,7 +45,7 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={label}>
-          Email
+          E-mail
           <input name="email" type="email" defaultValue={profile.email} className={field} />
         </label>
         <label className={label}>
