@@ -19,13 +19,18 @@
   --color-surface: var(--surface);
   --color-line: var(--line);
   --font-sans: var(--font-manrope);
-  --font-display: var(--font-fraunces);
+  --font-display: var(--font-manrope);
 }
 
 body {
   background: var(--background);
   color: var(--ink);
   font-family: var(--font-sans), sans-serif;
+}
+
+.font-display {
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
 a:focus-visible,

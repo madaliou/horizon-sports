@@ -17,7 +17,10 @@ export const metadata: Metadata = {
 export default function BackRootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fr" className={`${fontClasses} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <style>{`.font-display{font-weight:500;letter-spacing:-0.02em}`}</style>
+        {children}
+      </body>
     </html>
   )
 }

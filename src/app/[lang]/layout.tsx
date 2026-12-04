@@ -30,6 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={lang} className={`${fontClasses} h-full antialiased`}>
       <body className="min-h-full">
+        <style>{`.font-display{font-weight:500;letter-spacing:-0.02em}`}</style>
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var nav=performance.getEntriesByType("navigation")[0];if(nav&&nav.type==="reload"){history.scrollRestoration="manual";scrollTo(0,0)}}catch(e){}`,
