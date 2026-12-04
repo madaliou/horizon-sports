@@ -1,25 +1,29 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { FacilityCatalog } from "@/components/public/facility-catalog"
+import { HomeFrame, HomeLive } from "@/components/public/home-vitrine"
 import { getDictionary, pageMetadata } from "@/i18n/server"
 
 export function generateMetadata(): Promise<Metadata> {
-  return pageMetadata("/", () => ({}))
+  return pageMetadata("/", (t) => ({ description: t.home.subtitle }))
 }
 
-export default async function HomePage() {
-  const { t } = await getDictionary()
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ parcours?: string; formule?: string; terrain?: string }> }) {
+  const { t, href } = await getDictionary()
   return (
-    <section className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-8 md:py-10">
-      <header className="max-w-2xl">
-        <p className="text-sm tracking-[0.18em] text-muted uppercase">{t.home.eyebrow}</p>
-        <h1 className="mt-3 font-display text-5xl leading-none md:text-6xl">{t.home.title}</h1>
-        <p className="mt-4 text-lg text-muted">{t.home.lede}</p>
-      </header>
-      <Suspense fallback={<p className="text-sm text-muted">{t.home.loading}</p>}>
-        <FacilityCatalog />
-      </Suspense>
-    </section>
+    <Suspense
+      fallback={
+        <HomeFrame
+          t={t}
+          href={href}
+          slides={[]}
+          places={[]}
+          pitches={[]}
+          book={<p className="mt-8 text-sm text-muted">{t.home.loading}</p>}
+        />
+      }
+    >
+      <HomeLive t={t} href={href} searchParams={searchParams} />
+    </Suspense>
   )
 }

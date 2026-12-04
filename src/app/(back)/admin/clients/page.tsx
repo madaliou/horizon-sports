@@ -41,7 +41,7 @@ async function ClientList() {
                   {customer.firstName} {customer.lastName}
                 </span>
                 <span className="mt-1 block text-sm text-muted">
-                  {customer.email ?? "Email non renseigné"}
+                  {customer.email ?? "E-mail non renseigné"}
                   {customer.phone ? ` · ${customer.phone}` : ""}
                 </span>
               </span>

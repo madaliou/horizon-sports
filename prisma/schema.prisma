@@ -1,10 +1,3 @@
-// Proposition de schéma — Horizon Sports
-// Statut : en attente de validation. Ce n'est pas le schéma actif du projet.
-// Moteur cible : MySQL 8.0. Montants : entiers XOF, sans sous-unité (10 000, 40 000). Instants : DateTime UTC.
-// Colonnes en camelCase, convention Prisma, à figer avant la première migration.
-// Les règles tarifaires, horaires et délais ne sont pas codés en dur : ils vivent
-// dans Setting, FacilitySchedule, Facility.transitionMinutes et PriceRule.
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -14,9 +7,1377 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ---------------------------------------------------------------------------
-// Enums
-// ---------------------------------------------------------------------------
+model User {
+  id                  String              @id @default(cuid())
+  email               String              @unique @db.VarChar(255)
+  phone               String?             @db.VarChar(32)
+  passwordHash        String              @db.VarChar(255)
+  status              UserStatus          @default(ACTIVE)
+  emailVerifiedAt     DateTime?
+  phoneVerifiedAt     DateTime?
+  lastLoginAt         DateTime?
+  failedLoginCount    Int                 @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  deletedAt           DateTime?
+  accessScans         AccessLog[]         @relation("AccessLogOperator")
+  attendancesRecorded Attendance[]        @relation("AttendanceRecordedBy")
+  auditLogs           AuditLog[]
+  authTokens          AuthToken[]
+  bookingsCancelled   Booking[]           @relation("BookingCancelledBy")
+  bookingsCreated     Booking[]           @relation("BookingCreatedBy")
+  sessionsClosed      CashSession[]       @relation("CashSessionClosedBy")
+  sessionsOpened      CashSession[]       @relation("CashSessionOpenedBy")
+  cashMovements       CashTransaction[]   @relation("CashTransactionCreatedBy")
+  customersCreated    Customer[]          @relation("CustomerCreatedBy")
+  customer            Customer?           @relation("CustomerAccount")
+  employee            Employee?
+  expensesCreated     Expense[]           @relation("ExpenseCreatedBy")
+  expensesValidated   Expense[]           @relation("ExpenseValidatedBy")
+  loginAttempts       LoginAttempt[]
+  notifications       Notification[]
+  otpChallenges       OtpChallenge[]
+  paymentsRecorded    Payment[]           @relation("PaymentRecordedBy")
+  poolEntriesCreated  PoolEntry[]         @relation("PoolEntryCreatedBy")
+  poolEventsCreated   PoolEvent[]         @relation("PoolEventCreatedBy")
+  poolGroupsCreated   PoolGroupVisit[]    @relation("PoolGroupCreatedBy")
+  purchaseOrders      PurchaseOrder[]     @relation("PurchaseOrderCreatedBy")
+  refreshTokens       RefreshToken[]
+  refundsCreated      Refund[]            @relation("RefundCreatedBy")
+  settingsUpdated     Setting[]           @relation("SettingUpdatedBy")
+  stockMovements      StockMovement[]     @relation("StockMovementCreatedBy")
+  filesUploaded       StoredFile[]        @relation("FileUploadedBy")
+  facilityScopes      UserFacilityScope[]
+  roles               UserRole[]
+
+  @@index([status, deletedAt])
+  @@index([phone])
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  code        String           @unique @db.VarChar(64)
+  name        String           @db.VarChar(120)
+  description String?          @db.VarChar(500)
+  isSystem    Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  code        String           @unique @db.VarChar(80)
+  module      String           @db.VarChar(40)
+  description String           @db.VarChar(255)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  roles       RolePermission[]
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now())
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+/// Jeton de rafraîchissement opaque côté base : on stocke le jti, jamais le JWT brut.
+/// La réutilisation d'un jti révoqué invalide toute la famille.
+model RefreshToken {
+  id            String    @id @default(cuid())
+  userId        String
+  jti           String    @unique @db.VarChar(64)
+  familyId      String    @db.VarChar(64)
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  replacedByJti String?   @db.VarChar(64)
+  userAgent     String?   @db.VarChar(255)
+  ip            String?   @db.VarChar(64)
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, familyId])
+  @@index([expiresAt])
+}
+
+model AuthToken {
+  id        String       @id @default(cuid())
+  userId    String
+  purpose   TokenPurpose
+  tokenHash String       @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+}
+
+model OtpChallenge {
+  id         String              @id @default(cuid())
+  userId     String
+  channel    NotificationChannel
+  codeHash   String              @db.VarChar(64)
+  expiresAt  DateTime
+  attempts   Int                 @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime            @default(now())
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consumedAt])
+}
+
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  userId    String?
+  email     String   @db.VarChar(255)
+  ip        String   @db.VarChar(64)
+  success   Boolean
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+  @@index([userId], map: "LoginAttempt_userId_fkey")
+}
+
+/// Périmètre optionnel. Aucune ligne = toutes les installations.
+/// Une ou plusieurs lignes = l'utilisateur est limité à ces installations.
+model UserFacilityScope {
+  userId     String
+  facilityId String
+  createdAt  DateTime @default(now())
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, facilityId])
+  @@index([facilityId])
+}
+
+model Customer {
+  id                String               @id @default(cuid())
+  userId            String?              @unique
+  code              String               @unique @db.VarChar(40)
+  firstName         String               @db.VarChar(120)
+  lastName          String               @db.VarChar(120)
+  email             String?              @db.VarChar(255)
+  phone             String?              @db.VarChar(32)
+  birthDate         DateTime?            @db.Date
+  address           String?              @db.VarChar(255)
+  city              String?              @db.VarChar(120)
+  notes             String?              @db.Text
+  status            CustomerStatus       @default(ACTIVE)
+  createdById       String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  deletedAt         DateTime?
+  accessCredentials AccessCredential[]   @relation("CredentialCustomer")
+  accessLogs        AccessLog[]
+  beneficiaries     Beneficiary[]
+  bookings          Booking[]
+  participants      BookingParticipant[]
+  enrollments       ClassEnrollment[]
+  createdBy         User?                @relation("CustomerCreatedBy", fields: [createdById], references: [id])
+  user              User?                @relation("CustomerAccount", fields: [userId], references: [id])
+  invoices          Invoice[]
+  orders            Order[]
+  payments          Payment[]
+  poolEntries       PoolEntry[]
+  poolEvents        PoolEvent[]
+  poolGroups        PoolGroupVisit[]
+  subscriptions     Subscription[]
+  trainingSessions  TrainingSession[]
+
+  @@index([lastName, firstName])
+  @@index([phone])
+  @@index([email])
+  @@index([status, deletedAt])
+  @@index([createdById], map: "Customer_createdById_fkey")
+}
+
+model Beneficiary {
+  id               String               @id @default(cuid())
+  customerId       String
+  firstName        String               @db.VarChar(120)
+  lastName         String               @db.VarChar(120)
+  birthDate        DateTime?            @db.Date
+  relationship     String               @db.VarChar(40)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  deletedAt        DateTime?
+  credentials      AccessCredential[]   @relation("CredentialBeneficiary")
+  accessLogs       AccessLog[]
+  customer         Customer             @relation(fields: [customerId], references: [id])
+  bookings         Booking[]
+  participants     BookingParticipant[]
+  enrollments      ClassEnrollment[]
+  poolEntries      PoolEntry[]
+  subscriptions    Subscription[]
+  trainingSessions TrainingSession[]
+
+  @@index([customerId, deletedAt])
+}
+
+model Employee {
+  id                   String             @id @default(cuid())
+  userId               String?            @unique
+  code                 String             @unique @db.VarChar(40)
+  firstName            String             @db.VarChar(120)
+  lastName             String             @db.VarChar(120)
+  email                String?            @db.VarChar(255)
+  phone                String?            @db.VarChar(32)
+  jobTitle             String             @db.VarChar(120)
+  department           String             @db.VarChar(80)
+  contractType         ContractType
+  hiredAt              DateTime           @db.Date
+  endedAt              DateTime?          @db.Date
+  salary               Int?
+  status               EmployeeStatus     @default(ACTIVE)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  deletedAt            DateTime?
+  attendances          Attendance[]       @relation("AttendanceEmployee")
+  coachProfile         CoachProfile?
+  user                 User?              @relation(fields: [userId], references: [id])
+  schedules            EmployeeSchedule[]
+  expensesResponsible  Expense[]          @relation("ExpenseResponsible")
+  leaveRequests        LeaveRequest[]     @relation("LeaveEmployee")
+  leaveReviews         LeaveRequest[]     @relation("LeaveReviewer")
+  maintenancesAssigned Maintenance[]      @relation("MaintenanceAssignedTo")
+  maintenancesReported Maintenance[]      @relation("MaintenanceReportedBy")
+  ordersServed         Order[]
+
+  @@index([status, deletedAt])
+  @@index([department])
+}
+
+model CoachProfile {
+  id             String              @id @default(cuid())
+  employeeId     String              @unique
+  bio            String?             @db.Text
+  specialties    Json?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  bookings       Booking[]
+  availabilities CoachAvailability[]
+  dayLocks       CoachDayLock[]
+  employee       Employee            @relation(fields: [employeeId], references: [id])
+  classes        GroupClass[]
+  sessions       TrainingSession[]
+}
+
+model CoachAvailability {
+  id        String       @id @default(cuid())
+  coachId   String
+  dayOfWeek Int
+  startsAt  DateTime     @db.Time(0)
+  endsAt    DateTime     @db.Time(0)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  coach     CoachProfile @relation(fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@index([coachId, dayOfWeek])
+}
+
+/// Fiche unique du site. Pas de multi-tenant.
+model ComplexProfile {
+  id            String      @id @default("default")
+  name          String      @db.VarChar(160)
+  legalName     String?     @db.VarChar(200)
+  slogan        String?     @db.VarChar(200)
+  description   String?     @db.Text
+  email         String?     @db.VarChar(255)
+  phone         String?     @db.VarChar(32)
+  address       String?     @db.VarChar(255)
+  city          String?     @db.VarChar(120)
+  country       String?     @db.VarChar(80)
+  latitude      Decimal?    @db.Decimal(9, 6)
+  longitude     Decimal?    @db.Decimal(10, 6)
+  timezone      String?     @db.VarChar(64)
+  currency      String      @default("XOF") @db.VarChar(3)
+  logoFileId    String?     @unique
+  updatedAt     DateTime    @updatedAt
+  descriptionEn String?     @db.Text
+  sloganEn      String?     @db.VarChar(200)
+  logo          StoredFile? @relation(fields: [logoFileId], references: [id])
+}
+
+model Setting {
+  key         String   @id @db.VarChar(120)
+  value       Json
+  description String?  @db.VarChar(500)
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+  updatedBy   User?    @relation("SettingUpdatedBy", fields: [updatedById], references: [id])
+
+  @@index([updatedById], map: "Setting_updatedById_fkey")
+}
+
+model StoredFile {
+  id             String          @id @default(cuid())
+  key            String          @unique @db.VarChar(255)
+  filename       String          @db.VarChar(255)
+  mimeType       String          @db.VarChar(120)
+  sizeBytes      Int
+  uploadedById   String?
+  createdAt      DateTime        @default(now())
+  complexLogo    ComplexProfile?
+  expenseFile    Expense?        @relation("ExpenseFile")
+  facilityImages FacilityImage[]
+  productImage   Product?        @relation("ProductImage")
+  promotionImage Promotion?      @relation("PromotionImage")
+  receiptFile    Receipt?        @relation("ReceiptFile")
+  uploadedBy     User?           @relation("FileUploadedBy", fields: [uploadedById], references: [id])
+
+  @@index([uploadedById], map: "StoredFile_uploadedById_fkey")
+}
+
+model FacilityCategory {
+  id         String     @id @default(cuid())
+  code       String     @unique @db.VarChar(40)
+  name       String     @db.VarChar(120)
+  sortOrder  Int        @default(0)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  nameEn     String?    @db.VarChar(120)
+  facilities Facility[]
+}
+
+model Facility {
+  id                String                     @id @default(cuid())
+  categoryId        String
+  code              String                     @unique @db.VarChar(40)
+  slug              String                     @unique @db.VarChar(80)
+  name              String                     @db.VarChar(160)
+  description       String?                    @db.Text
+  capacity          Int?
+  bookingMode       BookingMode                @default(NONE)
+  transitionMinutes Int                        @default(0)
+  isPublic          Boolean                    @default(true)
+  status            FacilityStatus             @default(ACTIVE)
+  usageConditions   String?                    @db.Text
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+  deletedAt         DateTime?
+  descriptionEn     String?                    @db.Text
+  nameEn            String?                    @db.VarChar(160)
+  usageConditionsEn String?                    @db.Text
+  accessLogs        AccessLog[]
+  bookings          Booking[]
+  category          FacilityCategory           @relation(fields: [categoryId], references: [id])
+  closures          FacilityClosure[]
+  dayLocks          FacilityDayLock[]
+  equipment         FacilityEquipment[]
+  images            FacilityImage[]
+  schedules         FacilitySchedule[]
+  classes           GroupClass[]
+  maintenances      Maintenance[]
+  poolEntries       PoolEntry[]
+  poolEvents        PoolEvent[]
+  poolGroups        PoolGroupVisit[]
+  priceRules        PriceRule[]
+  planLinks         SubscriptionPlanFacility[]
+  timeSlots         TimeSlot[]
+  scopes            UserFacilityScope[]
+
+  @@index([status, deletedAt])
+  @@index([categoryId])
+}
+
+model FacilityImage {
+  id         String     @id @default(cuid())
+  facilityId String
+  fileId     String
+  alt        String     @db.VarChar(180)
+  sortOrder  Int        @default(0)
+  createdAt  DateTime   @default(now())
+  altEn      String?    @db.VarChar(180)
+  facility   Facility   @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  file       StoredFile @relation(fields: [fileId], references: [id])
+
+  @@index([facilityId, sortOrder])
+  @@index([fileId], map: "FacilityImage_fileId_fkey")
+}
+
+model FacilitySchedule {
+  id         String   @id @default(cuid())
+  facilityId String
+  dayOfWeek  Int
+  opensAt    DateTime @db.Time(0)
+  closesAt   DateTime @db.Time(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, dayOfWeek])
+}
+
+model FacilityClosure {
+  id         String   @id @default(cuid())
+  facilityId String
+  startsAt   DateTime
+  endsAt     DateTime
+  reason     String   @db.VarChar(255)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  reasonEn   String?  @db.VarChar(255)
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, startsAt, endsAt])
+}
+
+model Equipment {
+  id           String              @id @default(cuid())
+  name         String              @db.VarChar(160)
+  category     String?             @db.VarChar(80)
+  notes        String?             @db.Text
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  deletedAt    DateTime?
+  facilities   FacilityEquipment[]
+  maintenances Maintenance[]
+}
+
+model FacilityEquipment {
+  facilityId  String
+  equipmentId String
+  quantity    Int       @default(1)
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  facility    Facility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@id([facilityId, equipmentId])
+  @@index([equipmentId])
+}
+
+model Maintenance {
+  id            String            @id @default(cuid())
+  facilityId    String
+  equipmentId   String?
+  type          MaintenanceType
+  status        MaintenanceStatus @default(REPORTED)
+  title         String            @db.VarChar(180)
+  description   String?           @db.Text
+  blocksBooking Boolean           @default(true)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  cost          Int?
+  reportedById  String?
+  assignedToId  String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  assignedTo    Employee?         @relation("MaintenanceAssignedTo", fields: [assignedToId], references: [id])
+  equipment     Equipment?        @relation(fields: [equipmentId], references: [id])
+  facility      Facility          @relation(fields: [facilityId], references: [id])
+  reportedBy    Employee?         @relation("MaintenanceReportedBy", fields: [reportedById], references: [id])
+
+  @@index([facilityId, status, startsAt])
+  @@index([equipmentId])
+  @@index([assignedToId], map: "Maintenance_assignedToId_fkey")
+  @@index([reportedById], map: "Maintenance_reportedById_fkey")
+}
+
+/// Tarif administrable. Le montant facturé est copié sur Booking au moment de la création.
+model PriceRule {
+  id              String    @id @default(cuid())
+  facilityId      String
+  label           String    @db.VarChar(160)
+  amount          Int
+  currency        String    @default("XOF") @db.VarChar(3)
+  durationMinutes Int?
+  dayOfWeek       Int?
+  startsAtTime    DateTime? @db.Time(0)
+  endsAtTime      DateTime? @db.Time(0)
+  validFrom       DateTime? @db.Date
+  validTo         DateTime? @db.Date
+  active          Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  labelEn         String?   @db.VarChar(160)
+  facility        Facility  @relation(fields: [facilityId], references: [id])
+
+  @@index([facilityId, active])
+}
+
+model TimeSlot {
+  id              String   @id @default(cuid())
+  facilityId      String
+  label           String   @db.VarChar(80)
+  startsAt        DateTime @db.Time(0)
+  endsAt          DateTime @db.Time(0)
+  durationMinutes Int
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  facility        Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, active])
+}
+
+/// Verrou de concurrence. Une réservation qui chevauche minuit prend une ligne par date locale.
+model FacilityDayLock {
+  facilityId String
+  lockDate   DateTime @db.Date
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@id([facilityId, lockDate])
+}
+
+model CoachDayLock {
+  coachId  String
+  lockDate DateTime     @db.Date
+  coach    CoachProfile @relation(fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@id([coachId, lockDate])
+}
+
+model Booking {
+  id                String               @id @default(cuid())
+  reference         String               @unique @db.VarChar(40)
+  kind              BookingKind
+  status            BookingStatus
+  facilityId        String?
+  coachId           String?
+  customerId        String?
+  beneficiaryId     String?
+  createdById       String?
+  cancelledById     String?
+  startsAt          DateTime
+  endsAt            DateTime
+  holdExpiresAt     DateTime?
+  partySize         Int                  @default(1)
+  currency          String               @default("XOF") @db.VarChar(3)
+  unitAmount        Int                  @default(0)
+  discountAmount    Int                  @default(0)
+  totalAmount       Int                  @default(0)
+  priceRuleId       String?
+  transitionMinutes Int                  @default(0)
+  notes             String?              @db.Text
+  cancelReason      String?              @db.VarChar(255)
+  cancelledAt       DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  beneficiary       Beneficiary?         @relation(fields: [beneficiaryId], references: [id])
+  cancelledBy       User?                @relation("BookingCancelledBy", fields: [cancelledById], references: [id])
+  coach             CoachProfile?        @relation(fields: [coachId], references: [id])
+  createdBy         User?                @relation("BookingCreatedBy", fields: [createdById], references: [id])
+  customer          Customer?            @relation(fields: [customerId], references: [id])
+  facility          Facility?            @relation(fields: [facilityId], references: [id])
+  participants      BookingParticipant[]
+  groupClass        GroupClass?
+  payments          Payment[]
+  training          TrainingSession?
+
+  @@index([facilityId, status, startsAt])
+  @@index([facilityId, startsAt, endsAt])
+  @@index([coachId, status, startsAt])
+  @@index([customerId, createdAt])
+  @@index([status, holdExpiresAt])
+  @@index([beneficiaryId], map: "Booking_beneficiaryId_fkey")
+  @@index([cancelledById], map: "Booking_cancelledById_fkey")
+  @@index([createdById], map: "Booking_createdById_fkey")
+}
+
+model BookingParticipant {
+  id            String       @id @default(cuid())
+  bookingId     String
+  customerId    String?
+  beneficiaryId String?
+  displayName   String       @db.VarChar(160)
+  createdAt     DateTime     @default(now())
+  beneficiary   Beneficiary? @relation(fields: [beneficiaryId], references: [id])
+  booking       Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customer      Customer?    @relation(fields: [customerId], references: [id])
+
+  @@index([bookingId])
+  @@index([beneficiaryId], map: "BookingParticipant_beneficiaryId_fkey")
+  @@index([customerId], map: "BookingParticipant_customerId_fkey")
+}
+
+model TrainingSession {
+  id            String       @id @default(cuid())
+  bookingId     String       @unique
+  coachId       String
+  customerId    String
+  beneficiaryId String?
+  notes         String?      @db.Text
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  beneficiary   Beneficiary? @relation(fields: [beneficiaryId], references: [id])
+  booking       Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  coach         CoachProfile @relation(fields: [coachId], references: [id])
+  customer      Customer     @relation(fields: [customerId], references: [id])
+
+  @@index([beneficiaryId], map: "TrainingSession_beneficiaryId_fkey")
+  @@index([coachId], map: "TrainingSession_coachId_fkey")
+  @@index([customerId], map: "TrainingSession_customerId_fkey")
+}
+
+model PoolEntry {
+  id            String          @id @default(cuid())
+  reference     String          @unique @db.VarChar(40)
+  facilityId    String
+  customerId    String
+  beneficiaryId String?
+  createdById   String?
+  visitDate     DateTime        @db.Date
+  amount        Int
+  currency      String          @default("XOF") @db.VarChar(3)
+  status        PoolEntryStatus @default(EXPECTED)
+  notes         String?         @db.VarChar(255)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  payments      Payment[]
+  beneficiary   Beneficiary?    @relation(fields: [beneficiaryId], references: [id])
+  createdBy     User?           @relation("PoolEntryCreatedBy", fields: [createdById], references: [id])
+  customer      Customer        @relation(fields: [customerId], references: [id])
+  facility      Facility        @relation(fields: [facilityId], references: [id])
+
+  @@index([facilityId, visitDate])
+  @@index([customerId, visitDate])
+  @@index([status, visitDate])
+  @@index([beneficiaryId], map: "PoolEntry_beneficiaryId_fkey")
+  @@index([createdById], map: "PoolEntry_createdById_fkey")
+}
+
+model PoolGroupVisit {
+  id              String          @id @default(cuid())
+  reference       String          @unique @db.VarChar(40)
+  facilityId      String
+  customerId      String?
+  createdById     String?
+  responsibleName String          @db.VarChar(160)
+  phone           String?         @db.VarChar(32)
+  visitDate       DateTime        @db.Date
+  partySize       Int
+  amount          Int
+  currency        String          @default("XOF") @db.VarChar(3)
+  status          PoolGroupStatus @default(EXPECTED)
+  notes           String?         @db.Text
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  payments        Payment[]
+  createdBy       User?           @relation("PoolGroupCreatedBy", fields: [createdById], references: [id])
+  customer        Customer?       @relation(fields: [customerId], references: [id])
+  facility        Facility        @relation(fields: [facilityId], references: [id])
+
+  @@index([facilityId, visitDate])
+  @@index([status, visitDate])
+  @@index([createdById], map: "PoolGroupVisit_createdById_fkey")
+  @@index([customerId], map: "PoolGroupVisit_customerId_fkey")
+}
+
+model PoolEvent {
+  id               String           @id @default(cuid())
+  reference        String           @unique @db.VarChar(40)
+  facilityId       String
+  customerId       String?
+  createdById      String?
+  eventType        PoolEventType
+  title            String           @db.VarChar(180)
+  responsibleName  String           @db.VarChar(160)
+  startsAt         DateTime
+  endsAt           DateTime
+  partySize        Int
+  amount           Int
+  currency         String           @default("XOF") @db.VarChar(3)
+  validationStatus ValidationStatus @default(PENDING)
+  extraInfo        String?          @db.Text
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  payments         Payment[]
+  createdBy        User?            @relation("PoolEventCreatedBy", fields: [createdById], references: [id])
+  customer         Customer?        @relation(fields: [customerId], references: [id])
+  facility         Facility         @relation(fields: [facilityId], references: [id])
+
+  @@index([facilityId, startsAt])
+  @@index([validationStatus, startsAt])
+  @@index([createdById], map: "PoolEvent_createdById_fkey")
+  @@index([customerId], map: "PoolEvent_customerId_fkey")
+}
+
+model SubscriptionPlan {
+  id            String                     @id @default(cuid())
+  code          String                     @unique @db.VarChar(40)
+  name          String                     @db.VarChar(160)
+  description   String?                    @db.Text
+  price         Int
+  currency      String                     @default("XOF") @db.VarChar(3)
+  durationDays  Int
+  sessionCount  Int?
+  conditions    String?                    @db.Text
+  status        PlanStatus                 @default(ACTIVE)
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+  descriptionEn String?                    @db.Text
+  nameEn        String?                    @db.VarChar(160)
+  subscriptions Subscription[]
+  facilities    SubscriptionPlanFacility[]
+}
+
+model SubscriptionPlanFacility {
+  planId     String
+  facilityId String
+  facility   Facility         @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  plan       SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@id([planId, facilityId])
+  @@index([facilityId])
+}
+
+model Subscription {
+  id                String             @id @default(cuid())
+  reference         String             @unique @db.VarChar(40)
+  planId            String
+  customerId        String
+  beneficiaryId     String?
+  status            SubscriptionStatus @default(PENDING_PAYMENT)
+  startsAt          DateTime?
+  endsAt            DateTime?
+  remainingSessions Int?
+  pricePaid         Int                @default(0)
+  currency          String             @default("XOF") @db.VarChar(3)
+  suspendedAt       DateTime?
+  cancelledAt       DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  credentials       AccessCredential[] @relation("CredentialSubscription")
+  accessLogs        AccessLog[]
+  payments          Payment[]
+  beneficiary       Beneficiary?       @relation(fields: [beneficiaryId], references: [id])
+  customer          Customer           @relation(fields: [customerId], references: [id])
+  plan              SubscriptionPlan   @relation(fields: [planId], references: [id])
+
+  @@index([customerId, status])
+  @@index([status, endsAt])
+  @@index([beneficiaryId], map: "Subscription_beneficiaryId_fkey")
+  @@index([planId], map: "Subscription_planId_fkey")
+}
+
+model GroupClass {
+  id          String            @id @default(cuid())
+  title       String            @db.VarChar(180)
+  description String?           @db.Text
+  coachId     String
+  facilityId  String?
+  bookingId   String?           @unique
+  startsAt    DateTime
+  endsAt      DateTime
+  capacity    Int
+  price       Int?
+  currency    String            @default("XOF") @db.VarChar(3)
+  status      ClassStatus       @default(SCHEDULED)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  titleEn     String?           @db.VarChar(180)
+  enrollments ClassEnrollment[]
+  booking     Booking?          @relation(fields: [bookingId], references: [id])
+  coach       CoachProfile      @relation(fields: [coachId], references: [id])
+  facility    Facility?         @relation(fields: [facilityId], references: [id])
+
+  @@index([coachId, startsAt])
+  @@index([facilityId, startsAt])
+  @@index([status, startsAt])
+}
+
+model ClassEnrollment {
+  id             String           @id @default(cuid())
+  classId        String
+  customerId     String
+  beneficiaryId  String?
+  participantKey String           @db.VarChar(80)
+  status         EnrollmentStatus @default(ENROLLED)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  beneficiary    Beneficiary?     @relation(fields: [beneficiaryId], references: [id])
+  class          GroupClass       @relation(fields: [classId], references: [id])
+  customer       Customer         @relation(fields: [customerId], references: [id])
+
+  @@unique([classId, participantKey])
+  @@index([customerId])
+  @@index([beneficiaryId], map: "ClassEnrollment_beneficiaryId_fkey")
+}
+
+model AccessCredential {
+  id             String            @id @default(cuid())
+  code           String            @unique @db.VarChar(64)
+  subjectType    AccessSubjectType
+  customerId     String?
+  beneficiaryId  String?
+  subscriptionId String?
+  revokedAt      DateTime?
+  createdAt      DateTime          @default(now())
+  beneficiary    Beneficiary?      @relation("CredentialBeneficiary", fields: [beneficiaryId], references: [id])
+  customer       Customer?         @relation("CredentialCustomer", fields: [customerId], references: [id])
+  subscription   Subscription?     @relation("CredentialSubscription", fields: [subscriptionId], references: [id])
+
+  @@index([customerId])
+  @@index([beneficiaryId])
+  @@index([subscriptionId])
+}
+
+model AccessLog {
+  id             String        @id @default(cuid())
+  facilityId     String
+  customerId     String?
+  beneficiaryId  String?
+  subscriptionId String?
+  operatorId     String?
+  result         AccessResult
+  reason         String?       @db.VarChar(180)
+  scannedAt      DateTime      @default(now())
+  beneficiary    Beneficiary?  @relation(fields: [beneficiaryId], references: [id])
+  customer       Customer?     @relation(fields: [customerId], references: [id])
+  facility       Facility      @relation(fields: [facilityId], references: [id])
+  operator       User?         @relation("AccessLogOperator", fields: [operatorId], references: [id])
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+
+  @@index([facilityId, scannedAt])
+  @@index([customerId, scannedAt])
+  @@index([beneficiaryId], map: "AccessLog_beneficiaryId_fkey")
+  @@index([operatorId], map: "AccessLog_operatorId_fkey")
+  @@index([subscriptionId], map: "AccessLog_subscriptionId_fkey")
+}
+
+model Payment {
+  id               String            @id @default(cuid())
+  reference        String            @unique @db.VarChar(40)
+  customerId       String?
+  bookingId        String?
+  subscriptionId   String?
+  orderId          String?
+  poolEntryId      String?
+  poolGroupVisitId String?
+  poolEventId      String?
+  invoiceId        String?
+  recordedById     String?
+  method           PaymentMethod
+  status           PaymentStatus     @default(PENDING)
+  currency         String            @default("XOF") @db.VarChar(3)
+  amount           Int
+  providerRef      String?           @db.VarChar(120)
+  paidAt           DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  cashEntries      CashTransaction[]
+  booking          Booking?          @relation(fields: [bookingId], references: [id])
+  customer         Customer?         @relation(fields: [customerId], references: [id])
+  invoice          Invoice?          @relation(fields: [invoiceId], references: [id])
+  order            Order?            @relation(fields: [orderId], references: [id])
+  poolEntry        PoolEntry?        @relation(fields: [poolEntryId], references: [id])
+  poolEvent        PoolEvent?        @relation(fields: [poolEventId], references: [id])
+  poolGroupVisit   PoolGroupVisit?   @relation(fields: [poolGroupVisitId], references: [id])
+  recordedBy       User?             @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
+  subscription     Subscription?     @relation(fields: [subscriptionId], references: [id])
+  attempts         PaymentAttempt[]
+  receipt          Receipt?
+  refunds          Refund[]
+
+  @@index([status, createdAt])
+  @@index([providerRef])
+  @@index([customerId, createdAt])
+  @@index([bookingId])
+  @@index([subscriptionId])
+  @@index([orderId])
+  @@index([poolEntryId])
+  @@index([poolGroupVisitId])
+  @@index([poolEventId])
+  @@index([invoiceId], map: "Payment_invoiceId_fkey")
+  @@index([recordedById], map: "Payment_recordedById_fkey")
+}
+
+model PaymentAttempt {
+  id        String        @id @default(cuid())
+  paymentId String
+  status    PaymentStatus
+  detail    String?       @db.VarChar(500)
+  createdAt DateTime      @default(now())
+  payment   Payment       @relation(fields: [paymentId], references: [id])
+
+  @@index([paymentId, createdAt])
+}
+
+/// Idempotence des webhooks. La clé unique est (provider, eventId).
+model PaymentWebhookEvent {
+  id          String               @id @default(cuid())
+  provider    String               @db.VarChar(40)
+  eventId     String               @db.VarChar(120)
+  status      WebhookProcessStatus @default(RECEIVED)
+  payload     Json
+  error       String?              @db.VarChar(500)
+  receivedAt  DateTime             @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, eventId])
+  @@index([status, receivedAt])
+}
+
+model Refund {
+  id          String       @id @default(cuid())
+  paymentId   String
+  amount      Int
+  currency    String       @default("XOF") @db.VarChar(3)
+  reason      String       @db.VarChar(255)
+  status      RefundStatus @default(PENDING)
+  createdById String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  createdBy   User?        @relation("RefundCreatedBy", fields: [createdById], references: [id])
+  payment     Payment      @relation(fields: [paymentId], references: [id])
+
+  @@index([paymentId, status])
+  @@index([createdById], map: "Refund_createdById_fkey")
+}
+
+model Invoice {
+  id         String        @id @default(cuid())
+  number     String        @unique @db.VarChar(40)
+  customerId String?
+  status     InvoiceStatus @default(DRAFT)
+  currency   String        @default("XOF") @db.VarChar(3)
+  subtotal   Int
+  taxAmount  Int           @default(0)
+  total      Int
+  issuedAt   DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  customer   Customer?     @relation(fields: [customerId], references: [id])
+  lines      InvoiceLine[]
+  payments   Payment[]
+
+  @@index([customerId, status])
+}
+
+model InvoiceLine {
+  id         String  @id @default(cuid())
+  invoiceId  String
+  label      String  @db.VarChar(200)
+  quantity   Decimal @db.Decimal(12, 3)
+  unitAmount Int
+  lineAmount Int
+  invoice    Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model Receipt {
+  id        String      @id @default(cuid())
+  number    String      @unique @db.VarChar(40)
+  paymentId String      @unique
+  fileId    String?     @unique
+  issuedAt  DateTime    @default(now())
+  file      StoredFile? @relation("ReceiptFile", fields: [fileId], references: [id])
+  payment   Payment     @relation(fields: [paymentId], references: [id])
+}
+
+model ProductCategory {
+  id        String    @id @default(cuid())
+  name      String    @unique @db.VarChar(120)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+}
+
+model Product {
+  id             String              @id @default(cuid())
+  categoryId     String
+  supplierId     String?
+  imageFileId    String?             @unique
+  sku            String              @unique @db.VarChar(40)
+  name           String              @db.VarChar(180)
+  description    String?             @db.Text
+  purchasePrice  Int
+  salePrice      Int
+  currency       String              @default("XOF") @db.VarChar(3)
+  quantity       Decimal             @default(0.000) @db.Decimal(12, 3)
+  alertThreshold Decimal             @default(0.000) @db.Decimal(12, 3)
+  status         ProductStatus       @default(ACTIVE)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  deletedAt      DateTime?
+  orderItems     OrderItem[]
+  category       ProductCategory     @relation(fields: [categoryId], references: [id])
+  image          StoredFile?         @relation("ProductImage", fields: [imageFileId], references: [id])
+  supplier       Supplier?           @relation(fields: [supplierId], references: [id])
+  purchaseItems  PurchaseOrderItem[]
+  movements      StockMovement[]
+
+  @@index([categoryId, status])
+  @@index([status, deletedAt])
+  @@index([supplierId], map: "Product_supplierId_fkey")
+}
+
+model RestaurantTable {
+  id        String      @id @default(cuid())
+  number    String      @unique @db.VarChar(20)
+  capacity  Int
+  status    TableStatus @default(FREE)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  deletedAt DateTime?
+  orders    Order[]
+}
+
+model Order {
+  id             String           @id @default(cuid())
+  number         String           @unique @db.VarChar(40)
+  type           OrderType
+  status         OrderStatus      @default(OPEN)
+  tableId        String?
+  serverId       String?
+  customerId     String?
+  cashSessionId  String?
+  currency       String           @default("XOF") @db.VarChar(3)
+  discountAmount Int              @default(0)
+  totalAmount    Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  cashSession    CashSession?     @relation(fields: [cashSessionId], references: [id])
+  customer       Customer?        @relation(fields: [customerId], references: [id])
+  server         Employee?        @relation(fields: [serverId], references: [id])
+  table          RestaurantTable? @relation(fields: [tableId], references: [id])
+  items          OrderItem[]
+  payments       Payment[]
+
+  @@index([status, createdAt])
+  @@index([cashSessionId])
+  @@index([customerId], map: "Order_customerId_fkey")
+  @@index([serverId], map: "Order_serverId_fkey")
+  @@index([tableId], map: "Order_tableId_fkey")
+}
+
+model OrderItem {
+  id         String  @id @default(cuid())
+  orderId    String
+  productId  String
+  quantity   Decimal @db.Decimal(12, 3)
+  unitAmount Int
+  lineAmount Int
+  order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product    Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model StockMovement {
+  id            String            @id @default(cuid())
+  productId     String
+  type          StockMovementType
+  quantity      Decimal           @db.Decimal(12, 3)
+  balanceAfter  Decimal           @db.Decimal(12, 3)
+  referenceType String            @db.VarChar(40)
+  referenceId   String            @db.VarChar(40)
+  note          String?           @db.VarChar(255)
+  createdById   String?
+  createdAt     DateTime          @default(now())
+  createdBy     User?             @relation("StockMovementCreatedBy", fields: [createdById], references: [id])
+  product       Product           @relation(fields: [productId], references: [id])
+
+  @@unique([type, referenceType, referenceId, productId])
+  @@index([productId, createdAt])
+  @@index([createdById], map: "StockMovement_createdById_fkey")
+}
+
+model Supplier {
+  id             String          @id @default(cuid())
+  name           String          @db.VarChar(180)
+  contact        String?         @db.VarChar(160)
+  email          String?         @db.VarChar(255)
+  phone          String?         @db.VarChar(32)
+  address        String?         @db.VarChar(255)
+  notes          String?         @db.Text
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  deletedAt      DateTime?
+  expenses       Expense[]
+  products       Product[]
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id          String              @id @default(cuid())
+  number      String              @unique @db.VarChar(40)
+  supplierId  String
+  status      PurchaseOrderStatus @default(DRAFT)
+  currency    String              @default("XOF") @db.VarChar(3)
+  totalAmount Int                 @default(0)
+  orderedAt   DateTime?
+  receivedAt  DateTime?
+  createdById String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  createdBy   User?               @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id])
+  supplier    Supplier            @relation(fields: [supplierId], references: [id])
+  items       PurchaseOrderItem[]
+
+  @@index([supplierId, status])
+  @@index([createdById], map: "PurchaseOrder_createdById_fkey")
+}
+
+model PurchaseOrderItem {
+  id               String        @id @default(cuid())
+  purchaseOrderId  String
+  productId        String
+  quantityOrdered  Decimal       @db.Decimal(12, 3)
+  quantityReceived Decimal       @default(0.000) @db.Decimal(12, 3)
+  unitAmount       Int
+  lineAmount       Int
+  product          Product       @relation(fields: [productId], references: [id])
+  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseOrderId])
+  @@index([productId], map: "PurchaseOrderItem_productId_fkey")
+}
+
+model CashRegister {
+  id        String        @id @default(cuid())
+  name      String        @unique @db.VarChar(80)
+  active    Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  sessions  CashSession[]
+}
+
+model CashSession {
+  id             String            @id @default(cuid())
+  registerId     String
+  openedById     String
+  closedById     String?
+  status         CashSessionStatus @default(OPEN)
+  currency       String            @default("XOF") @db.VarChar(3)
+  openingFloat   Int
+  expectedAmount Int?
+  countedAmount  Int?
+  variance       Int?
+  openedAt       DateTime          @default(now())
+  closedAt       DateTime?
+  closedBy       User?             @relation("CashSessionClosedBy", fields: [closedById], references: [id])
+  openedBy       User              @relation("CashSessionOpenedBy", fields: [openedById], references: [id])
+  register       CashRegister      @relation(fields: [registerId], references: [id])
+  transactions   CashTransaction[]
+  orders         Order[]
+
+  @@index([registerId, status])
+  @@index([openedById, status])
+  @@index([closedById], map: "CashSession_closedById_fkey")
+}
+
+model CashTransaction {
+  id          String              @id @default(cuid())
+  sessionId   String
+  paymentId   String?
+  expenseId   String?
+  type        CashTransactionType
+  amount      Int
+  currency    String              @default("XOF") @db.VarChar(3)
+  label       String              @db.VarChar(180)
+  createdById String?
+  createdAt   DateTime            @default(now())
+  createdBy   User?               @relation("CashTransactionCreatedBy", fields: [createdById], references: [id])
+  expense     Expense?            @relation(fields: [expenseId], references: [id])
+  payment     Payment?            @relation(fields: [paymentId], references: [id])
+  session     CashSession         @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId, createdAt])
+  @@index([paymentId])
+  @@index([expenseId])
+  @@index([createdById], map: "CashTransaction_createdById_fkey")
+}
+
+model ExpenseCategory {
+  id        String    @id @default(cuid())
+  code      String    @unique @db.VarChar(40)
+  name      String    @db.VarChar(120)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  expenses  Expense[]
+}
+
+model Expense {
+  id              String            @id @default(cuid())
+  reference       String            @unique @db.VarChar(40)
+  categoryId      String
+  supplierId      String?
+  responsibleId   String?
+  createdById     String
+  validatedById   String?
+  fileId          String?           @unique
+  label           String            @db.VarChar(180)
+  description     String?           @db.Text
+  amount          Int
+  currency        String            @default("XOF") @db.VarChar(3)
+  method          PaymentMethod
+  status          ExpenseStatus     @default(DRAFT)
+  spentAt         DateTime          @db.Date
+  validatedAt     DateTime?
+  rejectionReason String?           @db.VarChar(255)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  cashEntries     CashTransaction[]
+  category        ExpenseCategory   @relation(fields: [categoryId], references: [id])
+  createdBy       User              @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
+  file            StoredFile?       @relation("ExpenseFile", fields: [fileId], references: [id])
+  responsible     Employee?         @relation("ExpenseResponsible", fields: [responsibleId], references: [id])
+  supplier        Supplier?         @relation(fields: [supplierId], references: [id])
+  validatedBy     User?             @relation("ExpenseValidatedBy", fields: [validatedById], references: [id])
+
+  @@index([status, spentAt])
+  @@index([categoryId, spentAt])
+  @@index([createdById], map: "Expense_createdById_fkey")
+  @@index([responsibleId], map: "Expense_responsibleId_fkey")
+  @@index([supplierId], map: "Expense_supplierId_fkey")
+  @@index([validatedById], map: "Expense_validatedById_fkey")
+}
+
+model Attendance {
+  id           String           @id @default(cuid())
+  employeeId   String
+  day          DateTime         @db.Date
+  status       AttendanceStatus
+  arrivedAt    DateTime?
+  leftAt       DateTime?
+  note         String?          @db.VarChar(255)
+  recordedById String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  employee     Employee         @relation("AttendanceEmployee", fields: [employeeId], references: [id])
+  recordedBy   User?            @relation("AttendanceRecordedBy", fields: [recordedById], references: [id])
+
+  @@unique([employeeId, day])
+  @@index([day, status])
+  @@index([recordedById], map: "Attendance_recordedById_fkey")
+}
+
+model LeaveRequest {
+  id         String      @id @default(cuid())
+  employeeId String
+  reviewerId String?
+  startsOn   DateTime    @db.Date
+  endsOn     DateTime    @db.Date
+  reason     String?     @db.VarChar(255)
+  status     LeaveStatus @default(PENDING)
+  reviewedAt DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  employee   Employee    @relation("LeaveEmployee", fields: [employeeId], references: [id])
+  reviewer   Employee?   @relation("LeaveReviewer", fields: [reviewerId], references: [id])
+
+  @@index([employeeId, status])
+  @@index([status, startsOn])
+  @@index([reviewerId], map: "LeaveRequest_reviewerId_fkey")
+}
+
+model EmployeeSchedule {
+  id            String    @id @default(cuid())
+  employeeId    String
+  dayOfWeek     Int
+  startsAt      DateTime  @db.Time(0)
+  endsAt        DateTime  @db.Time(0)
+  effectiveFrom DateTime? @db.Date
+  effectiveTo   DateTime? @db.Date
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  employee      Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, dayOfWeek])
+}
+
+model NotificationTemplate {
+  id        String              @id @default(cuid())
+  code      String              @unique @db.VarChar(80)
+  channel   NotificationChannel
+  subject   String              @db.VarChar(180)
+  body      String              @db.Text
+  active    Boolean             @default(true)
+  updatedAt DateTime            @updatedAt
+}
+
+model Notification {
+  id        String              @id @default(cuid())
+  userId    String
+  template  String?             @db.VarChar(80)
+  channel   NotificationChannel @default(INTERNAL)
+  status    NotificationStatus  @default(PENDING)
+  title     String              @db.VarChar(180)
+  body      String              @db.Text
+  payload   Json?
+  readAt    DateTime?
+  sentAt    DateTime?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String   @db.VarChar(80)
+  entityType String   @db.VarChar(60)
+  entityId   String?  @db.VarChar(40)
+  metadata   Json?
+  ip         String?  @db.VarChar(64)
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}
+
+/// Contenu public. Aucun effet de prix tant qu'une PriceRule n'y est pas rattachée par décision métier.
+model Promotion {
+  id            String          @id @default(cuid())
+  title         String          @db.VarChar(180)
+  description   String?         @db.Text
+  status        PromotionStatus @default(DRAFT)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  published     Boolean         @default(false)
+  imageFileId   String?         @unique
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  descriptionEn String?         @db.Text
+  titleEn       String?         @db.VarChar(180)
+  image         StoredFile?     @relation("PromotionImage", fields: [imageFileId], references: [id])
+
+  @@index([published, status])
+}
+
+/// Présent pour le modèle initial. Aucune remise n'est appliquée tant que les règles ne sont pas confirmées.
+model DiscountCode {
+  id         String    @id @default(cuid())
+  code       String    @unique @db.VarChar(40)
+  percentOff Decimal?  @db.Decimal(5, 2)
+  amountOff  Int?
+  currency   String    @default("XOF") @db.VarChar(3)
+  active     Boolean   @default(false)
+  startsAt   DateTime?
+  endsAt     DateTime?
+  maxUses    Int?
+  usedCount  Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
 
 enum UserStatus {
   ACTIVE
@@ -280,1446 +1641,4 @@ enum WebhookProcessStatus {
   PROCESSED
   IGNORED
   FAILED
-}
-
-// ---------------------------------------------------------------------------
-// Identité et accès
-// ---------------------------------------------------------------------------
-
-model User {
-  id               String     @id @default(cuid())
-  email            String     @unique @db.VarChar(255)
-  phone            String?    @db.VarChar(32)
-  passwordHash     String     @db.VarChar(255)
-  status           UserStatus @default(ACTIVE)
-  emailVerifiedAt  DateTime?
-  phoneVerifiedAt  DateTime?
-  lastLoginAt      DateTime?
-  failedLoginCount Int        @default(0)
-  lockedUntil      DateTime?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
-  deletedAt        DateTime?
-
-  roles               UserRole[]
-  refreshTokens       RefreshToken[]
-  authTokens          AuthToken[]
-  otpChallenges       OtpChallenge[]
-  customer            Customer?           @relation("CustomerAccount")
-  customersCreated    Customer[]          @relation("CustomerCreatedBy")
-  employee            Employee?
-  facilityScopes      UserFacilityScope[]
-  bookingsCreated     Booking[]           @relation("BookingCreatedBy")
-  bookingsCancelled   Booking[]           @relation("BookingCancelledBy")
-  poolEntriesCreated  PoolEntry[]         @relation("PoolEntryCreatedBy")
-  poolGroupsCreated   PoolGroupVisit[]    @relation("PoolGroupCreatedBy")
-  poolEventsCreated   PoolEvent[]         @relation("PoolEventCreatedBy")
-  paymentsRecorded    Payment[]           @relation("PaymentRecordedBy")
-  refundsCreated      Refund[]            @relation("RefundCreatedBy")
-  sessionsOpened      CashSession[]       @relation("CashSessionOpenedBy")
-  sessionsClosed      CashSession[]       @relation("CashSessionClosedBy")
-  cashMovements       CashTransaction[]   @relation("CashTransactionCreatedBy")
-  expensesCreated     Expense[]           @relation("ExpenseCreatedBy")
-  expensesValidated   Expense[]           @relation("ExpenseValidatedBy")
-  purchaseOrders      PurchaseOrder[]     @relation("PurchaseOrderCreatedBy")
-  stockMovements      StockMovement[]     @relation("StockMovementCreatedBy")
-  filesUploaded       StoredFile[]        @relation("FileUploadedBy")
-  accessScans         AccessLog[]         @relation("AccessLogOperator")
-  attendancesRecorded Attendance[]        @relation("AttendanceRecordedBy")
-  notifications       Notification[]
-  auditLogs           AuditLog[]
-  settingsUpdated     Setting[]           @relation("SettingUpdatedBy")
-  loginAttempts       LoginAttempt[]
-
-  @@index([status, deletedAt])
-  @@index([phone])
-}
-
-model Role {
-  id          String   @id @default(cuid())
-  code        String   @unique @db.VarChar(64)
-  name        String   @db.VarChar(120)
-  description String?  @db.VarChar(500)
-  isSystem    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  users       UserRole[]
-  permissions RolePermission[]
-}
-
-model Permission {
-  id          String   @id @default(cuid())
-  code        String   @unique @db.VarChar(80)
-  module      String   @db.VarChar(40)
-  description String   @db.VarChar(255)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  roles RolePermission[]
-}
-
-model UserRole {
-  userId     String
-  roleId     String
-  assignedAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
-
-  @@id([userId, roleId])
-  @@index([roleId])
-}
-
-model RolePermission {
-  roleId       String
-  permissionId String
-
-  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-
-  @@id([roleId, permissionId])
-  @@index([permissionId])
-}
-
-/// Jeton de rafraîchissement opaque côté base : on stocke le jti, jamais le JWT brut.
-/// La réutilisation d'un jti révoqué invalide toute la famille.
-model RefreshToken {
-  id            String    @id @default(cuid())
-  userId        String
-  jti           String    @unique @db.VarChar(64)
-  familyId      String    @db.VarChar(64)
-  expiresAt     DateTime
-  revokedAt     DateTime?
-  replacedByJti String?   @db.VarChar(64)
-  userAgent     String?   @db.VarChar(255)
-  ip            String?   @db.VarChar(64)
-  createdAt     DateTime  @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, familyId])
-  @@index([expiresAt])
-}
-
-model AuthToken {
-  id        String       @id @default(cuid())
-  userId    String
-  purpose   TokenPurpose
-  tokenHash String       @unique @db.VarChar(64)
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime     @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, purpose])
-}
-
-model OtpChallenge {
-  id         String              @id @default(cuid())
-  userId     String
-  channel    NotificationChannel
-  codeHash   String              @db.VarChar(64)
-  expiresAt  DateTime
-  attempts   Int                 @default(0)
-  consumedAt DateTime?
-  createdAt  DateTime            @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, consumedAt])
-}
-
-model LoginAttempt {
-  id        String   @id @default(cuid())
-  userId    String?
-  email     String   @db.VarChar(255)
-  ip        String   @db.VarChar(64)
-  success   Boolean
-  createdAt DateTime @default(now())
-
-  user User? @relation(fields: [userId], references: [id])
-
-  @@index([email, createdAt])
-  @@index([ip, createdAt])
-}
-
-/// Périmètre optionnel. Aucune ligne = toutes les installations.
-/// Une ou plusieurs lignes = l'utilisateur est limité à ces installations.
-model UserFacilityScope {
-  userId     String
-  facilityId String
-  createdAt  DateTime @default(now())
-
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
-
-  @@id([userId, facilityId])
-  @@index([facilityId])
-}
-
-// ---------------------------------------------------------------------------
-// Clients, personnel
-// ---------------------------------------------------------------------------
-
-model Customer {
-  id          String         @id @default(cuid())
-  userId      String?        @unique
-  code        String         @unique @db.VarChar(40)
-  firstName   String         @db.VarChar(120)
-  lastName    String         @db.VarChar(120)
-  email       String?        @db.VarChar(255)
-  phone       String?        @db.VarChar(32)
-  birthDate   DateTime?      @db.Date
-  address     String?        @db.VarChar(255)
-  city        String?        @db.VarChar(120)
-  notes       String?        @db.Text
-  status      CustomerStatus @default(ACTIVE)
-  createdById String?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  deletedAt   DateTime?
-
-  user              User?                @relation("CustomerAccount", fields: [userId], references: [id])
-  createdBy         User?                @relation("CustomerCreatedBy", fields: [createdById], references: [id])
-  beneficiaries     Beneficiary[]
-  bookings          Booking[]
-  participants      BookingParticipant[]
-  subscriptions     Subscription[]
-  enrollments       ClassEnrollment[]
-  trainingSessions  TrainingSession[]
-  payments          Payment[]
-  poolEntries       PoolEntry[]
-  poolGroups        PoolGroupVisit[]
-  poolEvents        PoolEvent[]
-  orders            Order[]
-  invoices          Invoice[]
-  accessCredentials AccessCredential[]   @relation("CredentialCustomer")
-  accessLogs        AccessLog[]
-
-  @@index([lastName, firstName])
-  @@index([phone])
-  @@index([email])
-  @@index([status, deletedAt])
-}
-
-model Beneficiary {
-  id           String    @id @default(cuid())
-  customerId   String
-  firstName    String    @db.VarChar(120)
-  lastName     String    @db.VarChar(120)
-  birthDate    DateTime? @db.Date
-  relationship String    @db.VarChar(40)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  deletedAt    DateTime?
-
-  customer         Customer             @relation(fields: [customerId], references: [id])
-  bookings         Booking[]
-  participants     BookingParticipant[]
-  subscriptions    Subscription[]
-  enrollments      ClassEnrollment[]
-  trainingSessions TrainingSession[]
-  poolEntries      PoolEntry[]
-  credentials      AccessCredential[]   @relation("CredentialBeneficiary")
-  accessLogs       AccessLog[]
-
-  @@index([customerId, deletedAt])
-}
-
-model Employee {
-  id           String         @id @default(cuid())
-  userId       String?        @unique
-  code         String         @unique @db.VarChar(40)
-  firstName    String         @db.VarChar(120)
-  lastName     String         @db.VarChar(120)
-  email        String?        @db.VarChar(255)
-  phone        String?        @db.VarChar(32)
-  jobTitle     String         @db.VarChar(120)
-  department   String         @db.VarChar(80)
-  contractType ContractType
-  hiredAt      DateTime       @db.Date
-  endedAt      DateTime?      @db.Date
-  salary       Int?
-  status       EmployeeStatus @default(ACTIVE)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  deletedAt    DateTime?
-
-  user                 User?              @relation(fields: [userId], references: [id])
-  coachProfile         CoachProfile?
-  ordersServed         Order[]
-  expensesResponsible  Expense[]          @relation("ExpenseResponsible")
-  maintenancesReported Maintenance[]      @relation("MaintenanceReportedBy")
-  maintenancesAssigned Maintenance[]      @relation("MaintenanceAssignedTo")
-  attendances          Attendance[]       @relation("AttendanceEmployee")
-  leaveRequests        LeaveRequest[]     @relation("LeaveEmployee")
-  leaveReviews         LeaveRequest[]     @relation("LeaveReviewer")
-  schedules            EmployeeSchedule[]
-
-  @@index([status, deletedAt])
-  @@index([department])
-}
-
-model CoachProfile {
-  id          String   @id @default(cuid())
-  employeeId  String   @unique
-  bio         String?  @db.Text
-  specialties Json?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  employee       Employee            @relation(fields: [employeeId], references: [id])
-  availabilities CoachAvailability[]
-  bookings       Booking[]
-  sessions       TrainingSession[]
-  classes        GroupClass[]
-  dayLocks       CoachDayLock[]
-}
-
-model CoachAvailability {
-  id        String   @id @default(cuid())
-  coachId   String
-  dayOfWeek Int
-  startsAt  DateTime @db.Time(0)
-  endsAt    DateTime @db.Time(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  coach CoachProfile @relation(fields: [coachId], references: [id], onDelete: Cascade)
-
-  @@index([coachId, dayOfWeek])
-}
-
-// ---------------------------------------------------------------------------
-// Complexe, fichiers, paramètres
-// ---------------------------------------------------------------------------
-
-/// Fiche unique du site. Pas de multi-tenant.
-model ComplexProfile {
-  id            String   @id @default("default")
-  name          String   @db.VarChar(160)
-  legalName     String?  @db.VarChar(200)
-  slogan        String?  @db.VarChar(200)
-  sloganEn      String?  @db.VarChar(200)
-  description   String?  @db.Text
-  descriptionEn String?  @db.Text
-  email         String?  @db.VarChar(255)
-  phone         String?  @db.VarChar(32)
-  address       String?  @db.VarChar(255)
-  city          String?  @db.VarChar(120)
-  country       String?  @db.VarChar(80)
-  latitude      Decimal? @db.Decimal(9, 6)
-  longitude     Decimal? @db.Decimal(10, 6)
-  timezone      String?  @db.VarChar(64)
-  currency      String   @default("XOF") @db.VarChar(3)
-  logoFileId    String?  @unique
-  updatedAt     DateTime @updatedAt
-
-  logo StoredFile? @relation(fields: [logoFileId], references: [id])
-}
-
-model Setting {
-  key         String   @id @db.VarChar(120)
-  value       Json
-  description String?  @db.VarChar(500)
-  updatedAt   DateTime @updatedAt
-  updatedById String?
-
-  updatedBy User? @relation("SettingUpdatedBy", fields: [updatedById], references: [id])
-}
-
-model StoredFile {
-  id           String   @id @default(cuid())
-  key          String   @unique @db.VarChar(255)
-  filename     String   @db.VarChar(255)
-  mimeType     String   @db.VarChar(120)
-  sizeBytes    Int
-  uploadedById String?
-  createdAt    DateTime @default(now())
-
-  uploadedBy     User?           @relation("FileUploadedBy", fields: [uploadedById], references: [id])
-  complexLogo    ComplexProfile?
-  facilityImages FacilityImage[]
-  productImage   Product?        @relation("ProductImage")
-  expenseFile    Expense?        @relation("ExpenseFile")
-  receiptFile    Receipt?        @relation("ReceiptFile")
-  promotionImage Promotion?      @relation("PromotionImage")
-}
-
-// ---------------------------------------------------------------------------
-// Installations
-// ---------------------------------------------------------------------------
-
-model FacilityCategory {
-  id        String   @id @default(cuid())
-  code      String   @unique @db.VarChar(40)
-  name      String   @db.VarChar(120)
-  nameEn    String?  @db.VarChar(120)
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  facilities Facility[]
-}
-
-model Facility {
-  id                String         @id @default(cuid())
-  categoryId        String
-  code              String         @unique @db.VarChar(40)
-  slug              String         @unique @db.VarChar(80)
-  name              String         @db.VarChar(160)
-  nameEn            String?        @db.VarChar(160)
-  description       String?        @db.Text
-  descriptionEn     String?        @db.Text
-  capacity          Int?
-  bookingMode       BookingMode    @default(NONE)
-  transitionMinutes Int            @default(0)
-  isPublic          Boolean        @default(true)
-  status            FacilityStatus @default(ACTIVE)
-  usageConditions   String?        @db.Text
-  usageConditionsEn String?        @db.Text
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
-  deletedAt         DateTime?
-
-  category     FacilityCategory           @relation(fields: [categoryId], references: [id])
-  images       FacilityImage[]
-  schedules    FacilitySchedule[]
-  closures     FacilityClosure[]
-  equipment    FacilityEquipment[]
-  maintenances Maintenance[]
-  priceRules   PriceRule[]
-  timeSlots    TimeSlot[]
-  dayLocks     FacilityDayLock[]
-  bookings     Booking[]
-  poolEntries  PoolEntry[]
-  poolGroups   PoolGroupVisit[]
-  poolEvents   PoolEvent[]
-  classes      GroupClass[]
-  planLinks    SubscriptionPlanFacility[]
-  scopes       UserFacilityScope[]
-  accessLogs   AccessLog[]
-
-  @@index([status, deletedAt])
-  @@index([categoryId])
-}
-
-model FacilityImage {
-  id         String   @id @default(cuid())
-  facilityId String
-  fileId     String
-  alt        String   @db.VarChar(180)
-  altEn      String?  @db.VarChar(180)
-  sortOrder  Int      @default(0)
-  createdAt  DateTime @default(now())
-
-  facility Facility   @relation(fields: [facilityId], references: [id], onDelete: Cascade)
-  file     StoredFile @relation(fields: [fileId], references: [id])
-
-  @@index([facilityId, sortOrder])
-}
-
-model FacilitySchedule {
-  id         String   @id @default(cuid())
-  facilityId String
-  dayOfWeek  Int
-  opensAt    DateTime @db.Time(0)
-  closesAt   DateTime @db.Time(0)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
-
-  @@index([facilityId, dayOfWeek])
-}
-
-model FacilityClosure {
-  id         String   @id @default(cuid())
-  facilityId String
-  startsAt   DateTime
-  endsAt     DateTime
-  reason     String   @db.VarChar(255)
-  reasonEn   String?  @db.VarChar(255)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
-
-  @@index([facilityId, startsAt, endsAt])
-}
-
-model Equipment {
-  id        String    @id @default(cuid())
-  name      String    @db.VarChar(160)
-  category  String?   @db.VarChar(80)
-  notes     String?   @db.Text
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  facilities   FacilityEquipment[]
-  maintenances Maintenance[]
-}
-
-model FacilityEquipment {
-  facilityId  String
-  equipmentId String
-  quantity    Int    @default(1)
-
-  facility  Facility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
-  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
-
-  @@id([facilityId, equipmentId])
-  @@index([equipmentId])
-}
-
-model Maintenance {
-  id            String            @id @default(cuid())
-  facilityId    String
-  equipmentId   String?
-  type          MaintenanceType
-  status        MaintenanceStatus @default(REPORTED)
-  title         String            @db.VarChar(180)
-  description   String?           @db.Text
-  blocksBooking Boolean           @default(true)
-  startsAt      DateTime?
-  endsAt        DateTime?
-  cost          Int?
-  reportedById  String?
-  assignedToId  String?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-
-  facility   Facility   @relation(fields: [facilityId], references: [id])
-  equipment  Equipment? @relation(fields: [equipmentId], references: [id])
-  reportedBy Employee?  @relation("MaintenanceReportedBy", fields: [reportedById], references: [id])
-  assignedTo Employee?  @relation("MaintenanceAssignedTo", fields: [assignedToId], references: [id])
-
-  @@index([facilityId, status, startsAt])
-  @@index([equipmentId])
-}
-
-/// Tarif administrable. Le montant facturé est copié sur Booking au moment de la création.
-model PriceRule {
-  id              String    @id @default(cuid())
-  facilityId      String
-  label           String    @db.VarChar(160)
-  labelEn         String?   @db.VarChar(160)
-  amount          Int
-  currency        String    @default("XOF") @db.VarChar(3)
-  durationMinutes Int?
-  dayOfWeek       Int?
-  startsAtTime    DateTime? @db.Time(0)
-  endsAtTime      DateTime? @db.Time(0)
-  validFrom       DateTime? @db.Date
-  validTo         DateTime? @db.Date
-  active          Boolean   @default(true)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
-  facility Facility @relation(fields: [facilityId], references: [id])
-
-  @@index([facilityId, active])
-}
-
-model TimeSlot {
-  id              String   @id @default(cuid())
-  facilityId      String
-  label           String   @db.VarChar(80)
-  startsAt        DateTime @db.Time(0)
-  endsAt          DateTime @db.Time(0)
-  durationMinutes Int
-  active          Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
-
-  @@index([facilityId, active])
-}
-
-/// Verrou de concurrence. Une réservation qui chevauche minuit prend une ligne par date locale.
-model FacilityDayLock {
-  facilityId String
-  lockDate   DateTime @db.Date
-
-  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
-
-  @@id([facilityId, lockDate])
-}
-
-model CoachDayLock {
-  coachId  String
-  lockDate DateTime @db.Date
-
-  coach CoachProfile @relation(fields: [coachId], references: [id], onDelete: Cascade)
-
-  @@id([coachId, lockDate])
-}
-
-// ---------------------------------------------------------------------------
-// Réservations
-// ---------------------------------------------------------------------------
-
-model Booking {
-  id                String        @id @default(cuid())
-  reference         String        @unique @db.VarChar(40)
-  kind              BookingKind
-  status            BookingStatus
-  facilityId        String?
-  coachId           String?
-  customerId        String?
-  beneficiaryId     String?
-  createdById       String?
-  cancelledById     String?
-  startsAt          DateTime
-  endsAt            DateTime
-  holdExpiresAt     DateTime?
-  partySize         Int           @default(1)
-  currency          String        @default("XOF") @db.VarChar(3)
-  unitAmount        Int           @default(0)
-  discountAmount    Int           @default(0)
-  totalAmount       Int           @default(0)
-  priceRuleId       String?
-  transitionMinutes Int           @default(0)
-  notes             String?       @db.Text
-  cancelReason      String?       @db.VarChar(255)
-  cancelledAt       DateTime?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-
-  facility     Facility?            @relation(fields: [facilityId], references: [id])
-  coach        CoachProfile?        @relation(fields: [coachId], references: [id])
-  customer     Customer?            @relation(fields: [customerId], references: [id])
-  beneficiary  Beneficiary?         @relation(fields: [beneficiaryId], references: [id])
-  createdBy    User?                @relation("BookingCreatedBy", fields: [createdById], references: [id])
-  cancelledBy  User?                @relation("BookingCancelledBy", fields: [cancelledById], references: [id])
-  participants BookingParticipant[]
-  training     TrainingSession?
-  groupClass   GroupClass?
-  payments     Payment[]
-
-  @@index([facilityId, status, startsAt])
-  @@index([facilityId, startsAt, endsAt])
-  @@index([coachId, status, startsAt])
-  @@index([customerId, createdAt])
-  @@index([status, holdExpiresAt])
-}
-
-model BookingParticipant {
-  id            String   @id @default(cuid())
-  bookingId     String
-  customerId    String?
-  beneficiaryId String?
-  displayName   String   @db.VarChar(160)
-  createdAt     DateTime @default(now())
-
-  booking     Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  customer    Customer?    @relation(fields: [customerId], references: [id])
-  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id])
-
-  @@index([bookingId])
-}
-
-model TrainingSession {
-  id            String   @id @default(cuid())
-  bookingId     String   @unique
-  coachId       String
-  customerId    String
-  beneficiaryId String?
-  notes         String?  @db.Text
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  booking     Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  coach       CoachProfile @relation(fields: [coachId], references: [id])
-  customer    Customer     @relation(fields: [customerId], references: [id])
-  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id])
-}
-
-// ---------------------------------------------------------------------------
-// Piscine — hors moteur de réservation
-// Entrées, groupes et événements. Pas de Booking, pas de hold, pas de créneau.
-// ---------------------------------------------------------------------------
-
-model PoolEntry {
-  id            String          @id @default(cuid())
-  reference     String          @unique @db.VarChar(40)
-  facilityId    String
-  customerId    String
-  beneficiaryId String?
-  createdById   String?
-  visitDate     DateTime        @db.Date
-  amount        Int
-  currency      String          @default("XOF") @db.VarChar(3)
-  status        PoolEntryStatus @default(EXPECTED)
-  notes         String?         @db.VarChar(255)
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-
-  facility    Facility     @relation(fields: [facilityId], references: [id])
-  customer    Customer     @relation(fields: [customerId], references: [id])
-  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id])
-  createdBy   User?        @relation("PoolEntryCreatedBy", fields: [createdById], references: [id])
-  payments    Payment[]
-
-  @@index([facilityId, visitDate])
-  @@index([customerId, visitDate])
-  @@index([status, visitDate])
-}
-
-model PoolGroupVisit {
-  id              String          @id @default(cuid())
-  reference       String          @unique @db.VarChar(40)
-  facilityId      String
-  customerId      String?
-  createdById     String?
-  responsibleName String          @db.VarChar(160)
-  phone           String?         @db.VarChar(32)
-  visitDate       DateTime        @db.Date
-  partySize       Int
-  amount          Int
-  currency        String          @default("XOF") @db.VarChar(3)
-  status          PoolGroupStatus @default(EXPECTED)
-  notes           String?         @db.Text
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-
-  facility  Facility  @relation(fields: [facilityId], references: [id])
-  customer  Customer? @relation(fields: [customerId], references: [id])
-  createdBy User?     @relation("PoolGroupCreatedBy", fields: [createdById], references: [id])
-  payments  Payment[]
-
-  @@index([facilityId, visitDate])
-  @@index([status, visitDate])
-}
-
-model PoolEvent {
-  id               String           @id @default(cuid())
-  reference        String           @unique @db.VarChar(40)
-  facilityId       String
-  customerId       String?
-  createdById      String?
-  eventType        PoolEventType
-  title            String           @db.VarChar(180)
-  responsibleName  String           @db.VarChar(160)
-  startsAt         DateTime
-  endsAt           DateTime
-  partySize        Int
-  amount           Int
-  currency         String           @default("XOF") @db.VarChar(3)
-  validationStatus ValidationStatus @default(PENDING)
-  extraInfo        String?          @db.Text
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
-
-  facility  Facility  @relation(fields: [facilityId], references: [id])
-  customer  Customer? @relation(fields: [customerId], references: [id])
-  createdBy User?     @relation("PoolEventCreatedBy", fields: [createdById], references: [id])
-  payments  Payment[]
-
-  @@index([facilityId, startsAt])
-  @@index([validationStatus, startsAt])
-}
-
-// ---------------------------------------------------------------------------
-// Gym
-// ---------------------------------------------------------------------------
-
-model SubscriptionPlan {
-  id            String     @id @default(cuid())
-  code          String     @unique @db.VarChar(40)
-  name          String     @db.VarChar(160)
-  nameEn        String?    @db.VarChar(160)
-  description   String?    @db.Text
-  descriptionEn String?    @db.Text
-  price         Int
-  currency      String     @default("XOF") @db.VarChar(3)
-  durationDays  Int
-  sessionCount  Int?
-  conditions    String?    @db.Text
-  status        PlanStatus @default(ACTIVE)
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-
-  facilities    SubscriptionPlanFacility[]
-  subscriptions Subscription[]
-}
-
-model SubscriptionPlanFacility {
-  planId     String
-  facilityId String
-
-  plan     SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  facility Facility         @relation(fields: [facilityId], references: [id], onDelete: Cascade)
-
-  @@id([planId, facilityId])
-  @@index([facilityId])
-}
-
-model Subscription {
-  id                String             @id @default(cuid())
-  reference         String             @unique @db.VarChar(40)
-  planId            String
-  customerId        String
-  beneficiaryId     String?
-  status            SubscriptionStatus @default(PENDING_PAYMENT)
-  startsAt          DateTime?
-  endsAt            DateTime?
-  remainingSessions Int?
-  pricePaid         Int                @default(0)
-  currency          String             @default("XOF") @db.VarChar(3)
-  suspendedAt       DateTime?
-  cancelledAt       DateTime?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-
-  plan        SubscriptionPlan   @relation(fields: [planId], references: [id])
-  customer    Customer           @relation(fields: [customerId], references: [id])
-  beneficiary Beneficiary?       @relation(fields: [beneficiaryId], references: [id])
-  credentials AccessCredential[] @relation("CredentialSubscription")
-  payments    Payment[]
-  accessLogs  AccessLog[]
-
-  @@index([customerId, status])
-  @@index([status, endsAt])
-}
-
-model GroupClass {
-  id          String      @id @default(cuid())
-  title       String      @db.VarChar(180)
-  titleEn     String?     @db.VarChar(180)
-  description String?     @db.Text
-  coachId     String
-  facilityId  String?
-  bookingId   String?     @unique
-  startsAt    DateTime
-  endsAt      DateTime
-  capacity    Int
-  price       Int?
-  currency    String      @default("XOF") @db.VarChar(3)
-  status      ClassStatus @default(SCHEDULED)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-
-  coach       CoachProfile      @relation(fields: [coachId], references: [id])
-  facility    Facility?         @relation(fields: [facilityId], references: [id])
-  booking     Booking?          @relation(fields: [bookingId], references: [id])
-  enrollments ClassEnrollment[]
-
-  @@index([coachId, startsAt])
-  @@index([facilityId, startsAt])
-  @@index([status, startsAt])
-}
-
-model ClassEnrollment {
-  id             String           @id @default(cuid())
-  classId        String
-  customerId     String
-  beneficiaryId  String?
-  participantKey String           @db.VarChar(80)
-  status         EnrollmentStatus @default(ENROLLED)
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-
-  class       GroupClass   @relation(fields: [classId], references: [id])
-  customer    Customer     @relation(fields: [customerId], references: [id])
-  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id])
-
-  @@unique([classId, participantKey])
-  @@index([customerId])
-}
-
-model AccessCredential {
-  id             String            @id @default(cuid())
-  code           String            @unique @db.VarChar(64)
-  subjectType    AccessSubjectType
-  customerId     String?
-  beneficiaryId  String?
-  subscriptionId String?
-  revokedAt      DateTime?
-  createdAt      DateTime          @default(now())
-
-  customer     Customer?     @relation("CredentialCustomer", fields: [customerId], references: [id])
-  beneficiary  Beneficiary?  @relation("CredentialBeneficiary", fields: [beneficiaryId], references: [id])
-  subscription Subscription? @relation("CredentialSubscription", fields: [subscriptionId], references: [id])
-
-  @@index([customerId])
-  @@index([beneficiaryId])
-  @@index([subscriptionId])
-}
-
-model AccessLog {
-  id             String       @id @default(cuid())
-  facilityId     String
-  customerId     String?
-  beneficiaryId  String?
-  subscriptionId String?
-  operatorId     String?
-  result         AccessResult
-  reason         String?      @db.VarChar(180)
-  scannedAt      DateTime     @default(now())
-
-  facility     Facility      @relation(fields: [facilityId], references: [id])
-  customer     Customer?     @relation(fields: [customerId], references: [id])
-  beneficiary  Beneficiary?  @relation(fields: [beneficiaryId], references: [id])
-  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
-  operator     User?         @relation("AccessLogOperator", fields: [operatorId], references: [id])
-
-  @@index([facilityId, scannedAt])
-  @@index([customerId, scannedAt])
-}
-
-// ---------------------------------------------------------------------------
-// Paiements
-// ---------------------------------------------------------------------------
-
-model Payment {
-  id               String        @id @default(cuid())
-  reference        String        @unique @db.VarChar(40)
-  customerId       String?
-  bookingId        String?
-  subscriptionId   String?
-  orderId          String?
-  poolEntryId      String?
-  poolGroupVisitId String?
-  poolEventId      String?
-  invoiceId        String?
-  recordedById     String?
-  method           PaymentMethod
-  status           PaymentStatus @default(PENDING)
-  currency         String        @default("XOF") @db.VarChar(3)
-  amount           Int
-  providerRef      String?       @db.VarChar(120)
-  paidAt           DateTime?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-
-  customer       Customer?         @relation(fields: [customerId], references: [id])
-  booking        Booking?          @relation(fields: [bookingId], references: [id])
-  subscription   Subscription?     @relation(fields: [subscriptionId], references: [id])
-  order          Order?            @relation(fields: [orderId], references: [id])
-  poolEntry      PoolEntry?        @relation(fields: [poolEntryId], references: [id])
-  poolGroupVisit PoolGroupVisit?   @relation(fields: [poolGroupVisitId], references: [id])
-  poolEvent      PoolEvent?        @relation(fields: [poolEventId], references: [id])
-  invoice        Invoice?          @relation(fields: [invoiceId], references: [id])
-  recordedBy     User?             @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
-  attempts       PaymentAttempt[]
-  refunds        Refund[]
-  receipt        Receipt?
-  cashEntries    CashTransaction[]
-
-  @@index([status, createdAt])
-  @@index([providerRef])
-  @@index([customerId, createdAt])
-  @@index([bookingId])
-  @@index([subscriptionId])
-  @@index([orderId])
-  @@index([poolEntryId])
-  @@index([poolGroupVisitId])
-  @@index([poolEventId])
-}
-
-model PaymentAttempt {
-  id        String        @id @default(cuid())
-  paymentId String
-  status    PaymentStatus
-  detail    String?       @db.VarChar(500)
-  createdAt DateTime      @default(now())
-
-  payment Payment @relation(fields: [paymentId], references: [id])
-
-  @@index([paymentId, createdAt])
-}
-
-/// Idempotence des webhooks. La clé unique est (provider, eventId).
-model PaymentWebhookEvent {
-  id          String               @id @default(cuid())
-  provider    String               @db.VarChar(40)
-  eventId     String               @db.VarChar(120)
-  status      WebhookProcessStatus @default(RECEIVED)
-  payload     Json
-  error       String?              @db.VarChar(500)
-  receivedAt  DateTime             @default(now())
-  processedAt DateTime?
-
-  @@unique([provider, eventId])
-  @@index([status, receivedAt])
-}
-
-model Refund {
-  id          String       @id @default(cuid())
-  paymentId   String
-  amount      Int
-  currency    String       @default("XOF") @db.VarChar(3)
-  reason      String       @db.VarChar(255)
-  status      RefundStatus @default(PENDING)
-  createdById String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-
-  payment   Payment @relation(fields: [paymentId], references: [id])
-  createdBy User?   @relation("RefundCreatedBy", fields: [createdById], references: [id])
-
-  @@index([paymentId, status])
-}
-
-model Invoice {
-  id         String        @id @default(cuid())
-  number     String        @unique @db.VarChar(40)
-  customerId String?
-  status     InvoiceStatus @default(DRAFT)
-  currency   String        @default("XOF") @db.VarChar(3)
-  subtotal   Int
-  taxAmount  Int           @default(0)
-  total      Int
-  issuedAt   DateTime?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
-
-  customer Customer?     @relation(fields: [customerId], references: [id])
-  lines    InvoiceLine[]
-  payments Payment[]
-
-  @@index([customerId, status])
-}
-
-model InvoiceLine {
-  id         String  @id @default(cuid())
-  invoiceId  String
-  label      String  @db.VarChar(200)
-  quantity   Decimal @db.Decimal(12, 3)
-  unitAmount Int
-  lineAmount Int
-
-  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-
-  @@index([invoiceId])
-}
-
-model Receipt {
-  id        String   @id @default(cuid())
-  number    String   @unique @db.VarChar(40)
-  paymentId String   @unique
-  fileId    String?  @unique
-  issuedAt  DateTime @default(now())
-
-  payment Payment     @relation(fields: [paymentId], references: [id])
-  file    StoredFile? @relation("ReceiptFile", fields: [fileId], references: [id])
-}
-
-// ---------------------------------------------------------------------------
-// Bar, stocks, achats
-// ---------------------------------------------------------------------------
-
-model ProductCategory {
-  id        String   @id @default(cuid())
-  name      String   @unique @db.VarChar(120)
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  products Product[]
-}
-
-model Product {
-  id             String        @id @default(cuid())
-  categoryId     String
-  supplierId     String?
-  imageFileId    String?       @unique
-  sku            String        @unique @db.VarChar(40)
-  name           String        @db.VarChar(180)
-  description    String?       @db.Text
-  purchasePrice  Int
-  salePrice      Int
-  currency       String        @default("XOF") @db.VarChar(3)
-  quantity       Decimal       @default(0) @db.Decimal(12, 3)
-  alertThreshold Decimal       @default(0) @db.Decimal(12, 3)
-  status         ProductStatus @default(ACTIVE)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  deletedAt      DateTime?
-
-  category      ProductCategory     @relation(fields: [categoryId], references: [id])
-  supplier      Supplier?           @relation(fields: [supplierId], references: [id])
-  image         StoredFile?         @relation("ProductImage", fields: [imageFileId], references: [id])
-  orderItems    OrderItem[]
-  movements     StockMovement[]
-  purchaseItems PurchaseOrderItem[]
-
-  @@index([categoryId, status])
-  @@index([status, deletedAt])
-}
-
-model RestaurantTable {
-  id        String      @id @default(cuid())
-  number    String      @unique @db.VarChar(20)
-  capacity  Int
-  status    TableStatus @default(FREE)
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
-  deletedAt DateTime?
-
-  orders Order[]
-}
-
-model Order {
-  id             String      @id @default(cuid())
-  number         String      @unique @db.VarChar(40)
-  type           OrderType
-  status         OrderStatus @default(OPEN)
-  tableId        String?
-  serverId       String?
-  customerId     String?
-  cashSessionId  String?
-  currency       String      @default("XOF") @db.VarChar(3)
-  discountAmount Int         @default(0)
-  totalAmount    Int         @default(0)
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
-
-  table       RestaurantTable? @relation(fields: [tableId], references: [id])
-  server      Employee?        @relation(fields: [serverId], references: [id])
-  customer    Customer?        @relation(fields: [customerId], references: [id])
-  cashSession CashSession?     @relation(fields: [cashSessionId], references: [id])
-  items       OrderItem[]
-  payments    Payment[]
-
-  @@index([status, createdAt])
-  @@index([cashSessionId])
-}
-
-model OrderItem {
-  id         String  @id @default(cuid())
-  orderId    String
-  productId  String
-  quantity   Decimal @db.Decimal(12, 3)
-  unitAmount Int
-  lineAmount Int
-
-  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product @relation(fields: [productId], references: [id])
-
-  @@index([orderId])
-  @@index([productId])
-}
-
-model StockMovement {
-  id            String            @id @default(cuid())
-  productId     String
-  type          StockMovementType
-  quantity      Decimal           @db.Decimal(12, 3)
-  balanceAfter  Decimal           @db.Decimal(12, 3)
-  referenceType String            @db.VarChar(40)
-  referenceId   String            @db.VarChar(40)
-  note          String?           @db.VarChar(255)
-  createdById   String?
-  createdAt     DateTime          @default(now())
-
-  product   Product @relation(fields: [productId], references: [id])
-  createdBy User?   @relation("StockMovementCreatedBy", fields: [createdById], references: [id])
-
-  @@unique([type, referenceType, referenceId, productId])
-  @@index([productId, createdAt])
-}
-
-model Supplier {
-  id        String    @id @default(cuid())
-  name      String    @db.VarChar(180)
-  contact   String?   @db.VarChar(160)
-  email     String?   @db.VarChar(255)
-  phone     String?   @db.VarChar(32)
-  address   String?   @db.VarChar(255)
-  notes     String?   @db.Text
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  products       Product[]
-  purchaseOrders PurchaseOrder[]
-  expenses       Expense[]
-}
-
-model PurchaseOrder {
-  id          String              @id @default(cuid())
-  number      String              @unique @db.VarChar(40)
-  supplierId  String
-  status      PurchaseOrderStatus @default(DRAFT)
-  currency    String              @default("XOF") @db.VarChar(3)
-  totalAmount Int                 @default(0)
-  orderedAt   DateTime?
-  receivedAt  DateTime?
-  createdById String?
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
-
-  supplier  Supplier            @relation(fields: [supplierId], references: [id])
-  createdBy User?               @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id])
-  items     PurchaseOrderItem[]
-
-  @@index([supplierId, status])
-}
-
-model PurchaseOrderItem {
-  id               String  @id @default(cuid())
-  purchaseOrderId  String
-  productId        String
-  quantityOrdered  Decimal @db.Decimal(12, 3)
-  quantityReceived Decimal @default(0) @db.Decimal(12, 3)
-  unitAmount       Int
-  lineAmount       Int
-
-  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
-  product       Product       @relation(fields: [productId], references: [id])
-
-  @@index([purchaseOrderId])
-}
-
-// ---------------------------------------------------------------------------
-// Caisse et dépenses
-// ---------------------------------------------------------------------------
-
-model CashRegister {
-  id        String   @id @default(cuid())
-  name      String   @unique @db.VarChar(80)
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  sessions CashSession[]
-}
-
-model CashSession {
-  id             String            @id @default(cuid())
-  registerId     String
-  openedById     String
-  closedById     String?
-  status         CashSessionStatus @default(OPEN)
-  currency       String            @default("XOF") @db.VarChar(3)
-  openingFloat   Int
-  expectedAmount Int?
-  countedAmount  Int?
-  variance       Int?
-  openedAt       DateTime          @default(now())
-  closedAt       DateTime?
-
-  register     CashRegister      @relation(fields: [registerId], references: [id])
-  openedBy     User              @relation("CashSessionOpenedBy", fields: [openedById], references: [id])
-  closedBy     User?             @relation("CashSessionClosedBy", fields: [closedById], references: [id])
-  transactions CashTransaction[]
-  orders       Order[]
-
-  @@index([registerId, status])
-  @@index([openedById, status])
-}
-
-model CashTransaction {
-  id          String              @id @default(cuid())
-  sessionId   String
-  paymentId   String?
-  expenseId   String?
-  type        CashTransactionType
-  amount      Int
-  currency    String              @default("XOF") @db.VarChar(3)
-  label       String              @db.VarChar(180)
-  createdById String?
-  createdAt   DateTime            @default(now())
-
-  session   CashSession @relation(fields: [sessionId], references: [id])
-  payment   Payment?    @relation(fields: [paymentId], references: [id])
-  expense   Expense?    @relation(fields: [expenseId], references: [id])
-  createdBy User?       @relation("CashTransactionCreatedBy", fields: [createdById], references: [id])
-
-  @@index([sessionId, createdAt])
-  @@index([paymentId])
-  @@index([expenseId])
-}
-
-model ExpenseCategory {
-  id        String   @id @default(cuid())
-  code      String   @unique @db.VarChar(40)
-  name      String   @db.VarChar(120)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  expenses Expense[]
-}
-
-model Expense {
-  id              String        @id @default(cuid())
-  reference       String        @unique @db.VarChar(40)
-  categoryId      String
-  supplierId      String?
-  responsibleId   String?
-  createdById     String
-  validatedById   String?
-  fileId          String?       @unique
-  label           String        @db.VarChar(180)
-  description     String?       @db.Text
-  amount          Int
-  currency        String        @default("XOF") @db.VarChar(3)
-  method          PaymentMethod
-  status          ExpenseStatus @default(DRAFT)
-  spentAt         DateTime      @db.Date
-  validatedAt     DateTime?
-  rejectionReason String?       @db.VarChar(255)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  category    ExpenseCategory   @relation(fields: [categoryId], references: [id])
-  supplier    Supplier?         @relation(fields: [supplierId], references: [id])
-  responsible Employee?         @relation("ExpenseResponsible", fields: [responsibleId], references: [id])
-  createdBy   User              @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
-  validatedBy User?             @relation("ExpenseValidatedBy", fields: [validatedById], references: [id])
-  file        StoredFile?       @relation("ExpenseFile", fields: [fileId], references: [id])
-  cashEntries CashTransaction[]
-
-  @@index([status, spentAt])
-  @@index([categoryId, spentAt])
-}
-
-// ---------------------------------------------------------------------------
-// Ressources humaines
-// ---------------------------------------------------------------------------
-
-model Attendance {
-  id           String           @id @default(cuid())
-  employeeId   String
-  day          DateTime         @db.Date
-  status       AttendanceStatus
-  arrivedAt    DateTime?
-  leftAt       DateTime?
-  note         String?          @db.VarChar(255)
-  recordedById String?
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
-
-  employee   Employee @relation("AttendanceEmployee", fields: [employeeId], references: [id])
-  recordedBy User?    @relation("AttendanceRecordedBy", fields: [recordedById], references: [id])
-
-  @@unique([employeeId, day])
-  @@index([day, status])
-}
-
-model LeaveRequest {
-  id         String      @id @default(cuid())
-  employeeId String
-  reviewerId String?
-  startsOn   DateTime    @db.Date
-  endsOn     DateTime    @db.Date
-  reason     String?     @db.VarChar(255)
-  status     LeaveStatus @default(PENDING)
-  reviewedAt DateTime?
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
-
-  employee Employee  @relation("LeaveEmployee", fields: [employeeId], references: [id])
-  reviewer Employee? @relation("LeaveReviewer", fields: [reviewerId], references: [id])
-
-  @@index([employeeId, status])
-  @@index([status, startsOn])
-}
-
-model EmployeeSchedule {
-  id            String    @id @default(cuid())
-  employeeId    String
-  dayOfWeek     Int
-  startsAt      DateTime  @db.Time(0)
-  endsAt        DateTime  @db.Time(0)
-  effectiveFrom DateTime? @db.Date
-  effectiveTo   DateTime? @db.Date
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-
-  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-
-  @@index([employeeId, dayOfWeek])
-}
-
-// ---------------------------------------------------------------------------
-// Notifications, audit, vitrine
-// ---------------------------------------------------------------------------
-
-model NotificationTemplate {
-  id        String              @id @default(cuid())
-  code      String              @unique @db.VarChar(80)
-  channel   NotificationChannel
-  subject   String              @db.VarChar(180)
-  body      String              @db.Text
-  active    Boolean             @default(true)
-  updatedAt DateTime            @updatedAt
-}
-
-model Notification {
-  id        String              @id @default(cuid())
-  userId    String
-  template  String?             @db.VarChar(80)
-  channel   NotificationChannel @default(INTERNAL)
-  status    NotificationStatus  @default(PENDING)
-  title     String              @db.VarChar(180)
-  body      String              @db.Text
-  payload   Json?
-  readAt    DateTime?
-  sentAt    DateTime?
-  createdAt DateTime            @default(now())
-  updatedAt DateTime            @updatedAt
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, status, createdAt])
-}
-
-model AuditLog {
-  id         String   @id @default(cuid())
-  actorId    String?
-  action     String   @db.VarChar(80)
-  entityType String   @db.VarChar(60)
-  entityId   String?  @db.VarChar(40)
-  metadata   Json?
-  ip         String?  @db.VarChar(64)
-  createdAt  DateTime @default(now())
-
-  actor User? @relation(fields: [actorId], references: [id])
-
-  @@index([entityType, entityId])
-  @@index([actorId, createdAt])
-  @@index([createdAt])
-}
-
-/// Contenu public. Aucun effet de prix tant qu'une PriceRule n'y est pas rattachée par décision métier.
-model Promotion {
-  id            String          @id @default(cuid())
-  title         String          @db.VarChar(180)
-  titleEn       String?         @db.VarChar(180)
-  description   String?         @db.Text
-  descriptionEn String?         @db.Text
-  status        PromotionStatus @default(DRAFT)
-  startsAt      DateTime?
-  endsAt        DateTime?
-  published     Boolean         @default(false)
-  imageFileId   String?         @unique
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-
-  image StoredFile? @relation("PromotionImage", fields: [imageFileId], references: [id])
-
-  @@index([published, status])
-}
-
-/// Présent pour le modèle initial. Aucune remise n'est appliquée tant que les règles ne sont pas confirmées.
-model DiscountCode {
-  id         String    @id @default(cuid())
-  code       String    @unique @db.VarChar(40)
-  percentOff Decimal?  @db.Decimal(5, 2)
-  amountOff  Int?
-  currency   String    @default("XOF") @db.VarChar(3)
-  active     Boolean   @default(false)
-  startsAt   DateTime?
-  endsAt     DateTime?
-  maxUses    Int?
-  usedCount  Int       @default(0)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
 }

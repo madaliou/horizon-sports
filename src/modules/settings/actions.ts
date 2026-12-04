@@ -21,7 +21,7 @@ const profileSchema = z.object({
     .trim()
     .max(255)
     .transform((value) => (value === "" ? null : value))
-    .refine((value) => value === null || z.email().safeParse(value).success, "Email invalide."),
+    .refine((value) => value === null || z.email().safeParse(value).success, "Adresse e-mail invalide."),
   phone: blank(32),
   address: blank(255),
   city: blank(120),

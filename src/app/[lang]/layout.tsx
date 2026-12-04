@@ -29,7 +29,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const { lang } = await getDictionary()
   return (
     <html lang={lang} className={`${fontClasses} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var nav=performance.getEntriesByType("navigation")[0];if(nav&&nav.type==="reload"){history.scrollRestoration="manual";scrollTo(0,0)}}catch(e){}`,
+          }}
+        />
+        {children}
+      </body>
     </html>
   )
 }
