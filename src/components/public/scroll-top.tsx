@@ -44,6 +44,7 @@ export function HomeLink({
         if (window.location.pathname !== href) return
         event.preventDefault()
         if (window.location.search || window.location.hash) router.replace(href, { scroll: false })
+        window.dispatchEvent(new Event("horizon:reset-booking"))
         const force = () => window.scrollTo(0, 0)
         force()
         requestAnimationFrame(force)
