@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 
 import { formatXof } from "@/lib/money"
@@ -106,6 +106,8 @@ export function QuickBook({
   const [extra, setExtra] = useState<{ path: string; start: string; end: string }[]>([])
   const [draft, setDraft] = useState<PitchDraft | OfferDraft | null>(null)
   const intl = locale === "en" ? "en-GB" : "fr-FR"
+  const reloadHandled = useRef(false)
+  const awaitingCleanUrl = useRef(false)
 
   useEffect(() => {
     const current = new Date()
@@ -114,12 +116,49 @@ export function QuickBook({
   }, [])
 
   useEffect(() => {
+    const reset = () => {
+      setMode("pitch")
+      setOfferCode(null)
+      setPitch(0)
+      setDayIso(null)
+      setHour(null)
+      setError("")
+    }
+    window.addEventListener("horizon:reset-booking", reset)
+    return () => window.removeEventListener("horizon:reset-booking", reset)
+  }, [])
+
+  useLayoutEffect(() => {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined
+    if (nav?.type === "reload" && !reloadHandled.current) {
+      reloadHandled.current = true
+      setMode("pitch")
+      setOfferCode(null)
+      setPitch(0)
+      setDayIso(null)
+      setHour(null)
+      const url = new URL(window.location.href)
+      const dirty = ["parcours", "formule", "terrain"].some((key) => url.searchParams.has(key)) || url.hash.length > 0
+      if (dirty) {
+        awaitingCleanUrl.current = true
+        url.searchParams.delete("parcours")
+        url.searchParams.delete("formule")
+        url.searchParams.delete("terrain")
+        url.hash = ""
+        router.replace(`${url.pathname}${url.search}`, { scroll: false })
+      }
+      return
+    }
+    if (awaitingCleanUrl.current) {
+      if (initialMode !== "pitch" || anchor) return
+      awaitingCleanUrl.current = false
+    }
     setMode(initialMode)
     setOfferCode(initialMode === "pitch" ? null : initialCode)
     if (initialMode === "pitch") setPitch(initialPitch)
     if (!anchor) return
     document.getElementById("reserver")?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }, [initialMode, initialCode, initialPitch, anchor])
+  }, [initialMode, initialCode, initialPitch, anchor, router])
 
   if (pitches.length === 0 && offers.gym.length === 0 && offers.pool.length === 0) {
     return <p className="mt-8 max-w-md text-sm leading-6 text-muted">{labels.empty}</p>
@@ -249,7 +288,7 @@ export function QuickBook({
                   setOfferCode(null)
                   setError("")
                 }}
-                className={`flex h-full min-h-36 flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-4 text-center md:min-h-40 md:gap-3 md:py-5 ${
+                className={`flex h-full min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-4 text-center md:min-h-40 md:gap-3 md:py-5 ${
                   selected
                     ? "border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0] shadow-[0_16px_30px_-20px_rgba(30,42,74,0.8)]"
                     : "border-[#1e2a4a]/10 bg-white text-[#1e2a4a] hover:border-[#c9a44a]"
@@ -352,10 +391,10 @@ export function QuickBook({
                       onClick={() => chooseDay(item)}
                       className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition ${
                         selected
-                          ? "bg-[#1e2a4a] text-[#f6edd0]"
+                          ? "cursor-pointer bg-[#1e2a4a] text-[#f6edd0]"
                           : disabled
                             ? "cursor-not-allowed text-[#1e2a4a]/25"
-                            : "text-[#1e2a4a] hover:bg-white"
+                            : "cursor-pointer text-[#1e2a4a] hover:bg-white"
                       } ${today && !selected ? "shadow-[inset_0_0_0_1.5px_#c9a44a]" : ""}`}
                     >
                       {item.getDate()}
@@ -397,8 +436,8 @@ export function QuickBook({
                                 reserved
                                   ? "cursor-not-allowed border-transparent bg-[#e8eef7] text-[#1e2a4a]/40"
                                   : selected
-                                    ? "border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0]"
-                                    : "border-[#1e2a4a]/10 bg-[#f6f1e7]/60 text-[#1e2a4a] hover:border-[#c9a44a]"
+                                    ? "cursor-pointer border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0]"
+                                    : "cursor-pointer border-[#1e2a4a]/10 bg-[#f6f1e7]/60 text-[#1e2a4a] hover:border-[#c9a44a]"
                               }`}
                             >
                               <span className="text-[13px] leading-none tabular-nums">
@@ -484,7 +523,7 @@ export function QuickBook({
 }
 
 const monthButton =
-  "flex h-8 w-8 items-center justify-center rounded-full border border-[#1e2a4a]/15 text-lg leading-none text-[#1e2a4a] transition hover:bg-[#1e2a4a] hover:text-[#f6edd0] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#1e2a4a]"
+  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#1e2a4a]/15 text-lg leading-none text-[#1e2a4a] transition hover:bg-[#1e2a4a] hover:text-[#f6edd0] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#1e2a4a]"
 
 function PayDialog({
   labels,
@@ -647,7 +686,7 @@ function OfferCard({
       type="button"
       aria-pressed={active}
       onClick={() => onSelect(item.code)}
-      className={`flex min-w-0 flex-col items-start rounded-xl border px-3 py-3 text-left ${
+      className={`flex min-w-0 cursor-pointer flex-col items-start rounded-xl border px-3 py-3 text-left ${
         active ? "border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0]" : "border-[#1e2a4a]/10 bg-white text-[#1e2a4a] hover:border-[#c9a44a]"
       }`}
     >
@@ -669,7 +708,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function chip(selected: boolean) {
-  return `rounded-full border px-3 py-1.5 text-sm ${
+  return `cursor-pointer rounded-full border px-3 py-1.5 text-sm ${
     selected ? "border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0]" : "border-[#d5deef] bg-white text-[#1e2a4a] hover:border-[#1e2a4a]"
   }`
 }
