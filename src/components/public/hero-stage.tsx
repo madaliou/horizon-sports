@@ -88,7 +88,6 @@ export function HeroStage({
     </div>
   )
 }
-
 function StageButton({ label, side, onClick }: { label: string; side: "left" | "right"; onClick: () => void }) {
   return (
     <button
@@ -110,3 +109,4 @@ function StageButton({ label, side, onClick }: { label: string; side: "left" | "
     </button>
   )
 }
+

@@ -7,7 +7,7 @@ export const brand = {
     accent: "#1f4d3a",
   },
   fonts: {
-    display: "Fraunces",
+    display: "Manrope",
     text: "Manrope",
   },
 } as const

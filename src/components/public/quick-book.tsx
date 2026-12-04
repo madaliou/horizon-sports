@@ -84,7 +84,9 @@ export function QuickBook({
     subscribe: string
     bySession: string
     byPlan: string
+    payOfferTitle: string
     payOffer: string
+    confirmedOffer: string
     unavailable: string
   }
 }) {
@@ -419,23 +421,16 @@ export function QuickBook({
           </div>
         ) : null}
 
-        {(mode === "pitch" ? hour !== null && chosen && day : Boolean(offerCode)) ? (
+        {mode === "pitch" && hour !== null && chosen && day ? (
           <div className="mt-4 border-t border-[#1e2a4a]/10 pt-4 text-center">
-            <button
-              type="submit"
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0] transition hover:bg-[#243456]"
-            >
-              {mode === "pitch" ? labels.reserve : labels.subscribe}
+            <button type="submit" className="inline-flex h-9 items-center justify-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0] transition hover:bg-[#243456]">
+              {labels.reserve}
             </button>
-            {mode === "pitch" ? (
-              <div className="mx-auto mt-3 max-w-md text-[13px] leading-5 text-[#1e2a4a]/60">
-                <p>{labels.priceFollows}</p>
-                <p>{labels.note}</p>
-                <p>{labels.locksAfterPay}</p>
-              </div>
-            ) : (
-              <p className="mx-auto mt-3 max-w-md text-[13px] leading-5 text-[#1e2a4a]/60">{labels.note}</p>
-            )}
+            <div className="mx-auto mt-3 max-w-md text-[13px] leading-5 text-[#1e2a4a]/60">
+              <p>{labels.priceFollows}</p>
+              <p>{labels.note}</p>
+              <p>{labels.locksAfterPay}</p>
+            </div>
           </div>
         ) : null}
         {error ? (
@@ -443,16 +438,31 @@ export function QuickBook({
             {error}
           </p>
         ) : null}
-        <p className="mt-3 text-center text-sm">
-          <a href={locale === "en" ? "/en/recu" : "/recu"} className="text-[#1e2a4a]/70">
+        {mode !== "pitch" ? <p className="mt-4 text-[13px] leading-5 text-[#1e2a4a]/60">{labels.note}</p> : null}
+        <div className="mt-4 flex items-center justify-between gap-4 border-t border-[#1e2a4a]/10 pt-4">
+          <a href={locale === "en" ? "/en/recu" : "/recu"} className="text-sm text-[#1e2a4a]/70">
             {labels.findReceipt}
           </a>
-        </p>
+          {mode !== "pitch" ? (
+            <button
+              type="submit"
+              disabled={!offerCode}
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0] disabled:opacity-40"
+            >
+              {labels.subscribe}
+            </button>
+          ) : null}
+        </div>
       </div>
     </form>
     {open && draft ? (
       <PayDialog
-        labels={{ ...labels, payText: draft.kind === "offer" ? labels.payOffer : labels.payText }}
+        labels={{
+          ...labels,
+          payTitle: draft.kind === "offer" ? labels.payOfferTitle : labels.payTitle,
+          payText: draft.kind === "offer" ? labels.payOffer : labels.payText,
+          confirmed: draft.kind === "offer" ? labels.confirmedOffer : labels.confirmed,
+        }}
         summary={
           draft.kind === "pitch"
             ? `${draft.name} · ${fullDate(draft.day, intl)} · ${clockFromMinutes(draft.minutes)} – ${clockFromMinutes(draft.minutes + 90)}`
@@ -592,35 +602,60 @@ function OfferChoices({
         { title: labels.byPlan, items: offers.filter((item) => item.group === "plan") },
       ]
     : [{ title: "", items: offers }]
-  return (
-    <div className="mt-5 flex flex-col gap-5 border-t border-[#1e2a4a]/10 pt-5">
-      {blocks.map((block) => (
-        <div key={block.title || "offers"}>
-          {block.title ? <p className="mb-3 text-[11px] tracking-[0.16em] text-[#1e2a4a]/55 uppercase">{block.title}</p> : null}
-          <div className="grid grid-cols-3 gap-2">
-            {block.items.map((item) => {
-              const active = item.code === selected
-              return (
-                <button
-                  key={item.code}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSelect(item.code)}
-                  className={`flex min-w-0 flex-col items-start rounded-xl border px-3 py-3 text-left ${
-                    active ? "border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0]" : "border-[#1e2a4a]/10 bg-white text-[#1e2a4a] hover:border-[#c9a44a]"
-                  }`}
-                >
-                  <span className="text-sm leading-5">{item.name}</span>
-                  <span className="mt-2 font-display text-2xl leading-none tracking-tight tabular-nums">{formatXof(item.price)}</span>
-                  <span className="mt-1 text-[11px] tracking-[0.12em] uppercase opacity-70">{currency}</span>
-                  {item.detail ? <span className="mt-2 text-xs opacity-70">{item.detail}</span> : null}
-                </button>
-              )
-            })}
-          </div>
+  if (!groups) {
+    return (
+      <div className="mt-5 border-t border-[#1e2a4a]/10 pt-5">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {offers.map((item) => (
+            <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} />
+          ))}
         </div>
-      ))}
+      </div>
+    )
+  }
+  const sessions = blocks[0]?.items ?? []
+  const plans = blocks[1]?.items ?? []
+  return (
+    <div className="mt-5 border-t border-[#1e2a4a]/10 pt-5">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+        <p className="col-span-2 text-[11px] tracking-[0.16em] text-[#1e2a4a]/55 uppercase md:col-span-2">{labels.bySession}</p>
+        <p className="col-span-2 text-[11px] tracking-[0.16em] text-[#1e2a4a]/55 uppercase md:col-span-3">{labels.byPlan}</p>
+        {sessions.map((item) => (
+          <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} />
+        ))}
+        {plans.map((item) => (
+          <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} />
+        ))}
+      </div>
     </div>
+  )
+}
+
+function OfferCard({
+  item,
+  active,
+  currency,
+  onSelect,
+}: {
+  item: Offer
+  active: boolean
+  currency: string
+  onSelect: (code: string) => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={() => onSelect(item.code)}
+      className={`flex min-w-0 flex-col items-start rounded-xl border px-3 py-3 text-left ${
+        active ? "border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0]" : "border-[#1e2a4a]/10 bg-white text-[#1e2a4a] hover:border-[#c9a44a]"
+      }`}
+    >
+      <span className="text-sm leading-5">{item.name}</span>
+      <span className="mt-2 font-display text-2xl leading-none tracking-tight tabular-nums">{formatXof(item.price)}</span>
+      <span className="mt-1 text-[11px] tracking-[0.12em] uppercase opacity-70">{currency}</span>
+      {item.detail ? <span className="mt-2 text-xs opacity-70">{item.detail}</span> : null}
+    </button>
   )
 }
 

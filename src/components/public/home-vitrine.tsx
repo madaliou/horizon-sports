@@ -337,7 +337,9 @@ export async function HomeLive({
             poolShort: t.home.poolShort,
             bySession: t.home.bySession,
             byPlan: t.home.byPlan,
+            payOfferTitle: t.home.payOfferTitle,
             payOffer: t.home.payOffer,
+            confirmedOffer: t.home.confirmedOffer,
             unavailable: t.home.unavailable,
           }}
         />
