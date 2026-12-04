@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { Suspense } from "react"
 
 import { pageMetadata, getDictionary } from "@/i18n/server"
 import { getPublicReceipt } from "@/modules/bookings/receipt"
@@ -11,6 +12,15 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ReceiptPage({ searchParams }: { searchParams: Search }) {
+  const { t } = await getDictionary()
+  return (
+    <Suspense fallback={<p className="px-5 py-16 text-sm text-muted">{t.common.loading}</p>}>
+      <ReceiptBody searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function ReceiptBody({ searchParams }: { searchParams: Search }) {
   const query = await searchParams
   const { lang, t, href } = await getDictionary()
   const copy = t.receipt
