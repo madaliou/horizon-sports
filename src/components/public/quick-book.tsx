@@ -268,7 +268,8 @@ export function QuickBook({
           <span className="block h-1 w-14 bg-[#c9a44a]" />
           <h2 className="mt-3 font-display text-2xl tracking-tight text-[#1e2a4a] md:text-3xl">{labels.section}</h2>
         </div>
-        <div className="grid grid-cols-3 gap-2 md:gap-3" role="radiogroup" aria-label={labels.journey}>
+        <style href="journey-globe">{JOURNEY_GLOBE}</style>
+        <div className="journey-globe grid grid-cols-3 gap-2 md:gap-3" role="radiogroup" aria-label={labels.journey}>
           {(
             [
               ["pitch", labels.pitches, labels.journeyPitch, "football"],
@@ -706,6 +707,33 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     </fieldset>
   )
 }
+
+const JOURNEY_GLOBE = `
+.journey-globe button { transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out; }
+.journey-globe button:hover, .journey-globe button:focus-visible {
+  position: relative;
+  z-index: 2;
+  transform: translateY(-6px);
+  border-color: #c9a44a;
+  box-shadow: 0 14px 28px -8px rgba(30, 42, 74, 0.35);
+}
+.journey-globe button span.rounded-full svg { animation: journey-bob 3.4s ease-in-out infinite; }
+.journey-globe button:nth-child(2) span.rounded-full svg { animation-duration: 4.1s; }
+.journey-globe button:nth-child(3) span.rounded-full svg { animation-duration: 2.8s; }
+@keyframes journey-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.journey-globe button:hover span.rounded-full, .journey-globe button:focus-visible span.rounded-full {
+  background-color: #e4c56e;
+  color: #1e2a4a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-globe button { transition: none; }
+  .journey-globe button span.rounded-full svg { animation: none; }
+  .journey-globe button:hover, .journey-globe button:focus-visible { transform: none; }
+}
+`
 
 function chip(selected: boolean) {
   return `cursor-pointer rounded-full border px-3 py-1.5 text-sm ${
