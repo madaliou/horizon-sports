@@ -13,10 +13,11 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function GalleryPage() {
   const { t } = await getDictionary()
   return (
-    <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-16 md:py-24">
-      <header className="max-w-2xl">
-        <h1 className="font-display text-5xl leading-none md:text-6xl">{t.gallery.title}</h1>
-        <p className="mt-4 text-lg text-muted">{t.gallery.lede}</p>
+    <section className="mx-auto flex w-full max-w-[90rem] flex-col gap-10 px-5 py-14 md:px-8 md:py-20">
+      <header className="max-w-3xl">
+        <span className="block h-1 w-14 bg-[#c9a44a]" />
+        <h1 className="mt-4 font-display text-4xl tracking-tight text-[#1e2a4a] md:text-6xl">{t.gallery.title}</h1>
+        <p className="mt-4 text-lg leading-7 text-[#5c6478]">{t.gallery.lede}</p>
       </header>
       <Suspense fallback={<p className="text-sm text-muted">{t.common.loading}</p>}>
         <GalleryGrid />
@@ -47,7 +48,7 @@ async function GalleryGrid() {
       {photos.map((photo) => (
         <li key={photo.src}>
           <article className="group overflow-hidden rounded-2xl bg-surface ring-1 ring-ink/10">
-            <Link href={href(`/installations/${photo.slug}`)}>
+            <Link href={photo.slug === "bar-restaurant" ? href("/menu") : href(`/installations/${photo.slug}`)}>
               <PlaceFrame name={photo.facility} code="" image={photo} />
               <p className="p-5 font-display text-2xl leading-none">{photo.facility}</p>
             </Link>

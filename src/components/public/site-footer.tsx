@@ -22,6 +22,7 @@ export async function SiteFooter() {
           <Link href={href("/activites")}>{t.footer.activities}</Link>
           <Link href={href("/offres")}>{t.footer.offers}</Link>
           <Link href={href("/galerie")}>{t.footer.gallery}</Link>
+          <Link href={href("/menu")}>{t.footer.menu}</Link>
           <Link href={href("/faq")}>{t.footer.faq}</Link>
         </nav>
         <nav className="flex flex-col gap-2 text-sm [&_a]:transition [&_a]:hover:text-[#f3e6b2]" aria-label={t.footer.info}>

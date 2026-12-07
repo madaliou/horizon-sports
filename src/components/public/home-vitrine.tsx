@@ -26,7 +26,7 @@ function placePhoto(path: string) {
   if (path.includes("basket")) return "/images/slide/basket.jpg"
   if (path.includes("salle-de-gym")) return "/images/slide/gym.jpg"
   if (path.includes("piscine")) return "/images/slide/piscine.jpg"
-  if (path.includes("bar")) return "/images/slide/bar.jpg"
+  if (path.includes("bar") || path.endsWith("/menu")) return "/images/slide/bar.jpg"
   return "/images/slide/football.jpg"
 }
 

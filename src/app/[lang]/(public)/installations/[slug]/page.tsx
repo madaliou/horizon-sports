@@ -268,6 +268,9 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
         <section className="border-t border-line pt-10">
           <h2 className="font-display text-3xl">{f.onSite}</h2>
           <p className="mt-4 max-w-2xl leading-7 text-muted">{f.onSiteText}</p>
+          <Link href={href("/menu")} className="mt-6 inline-flex h-9 items-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0]">
+            {t.menu.see}
+          </Link>
         </section>
       ) : null}
     </article>
