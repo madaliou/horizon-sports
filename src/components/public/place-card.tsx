@@ -86,7 +86,7 @@ export function PlaceCard({
   titleAs?: "h2" | "h3"
   balanced?: boolean
 }) {
-  const pageHref = localePath(lang, `/installations/${place.slug}`)
+  const pageHref = place.code === "RESTAURANT" ? localePath(lang, "/menu") : localePath(lang, `/installations/${place.slug}`)
   const action = facilityAction(place, lang)
   const extra = action.href !== pageHref
   const titleClass = `font-display text-[1.7rem] leading-none tracking-tight${balanced ? " md:min-h-[2.15em]" : ""}`

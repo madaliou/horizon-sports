@@ -227,6 +227,7 @@ export function facilityAction(
   if (facility.bookingMode === "EXCLUSIVE") return { href: `${home}#reserver`, label: copy.facilities.actions.book }
   if (facility.code === "GYM") return { href: `${home}?parcours=salle#reserver`, label: copy.home.subscribe }
   if (facility.code === "POOL") return { href: `${home}?parcours=piscine#reserver`, label: copy.home.subscribe }
+  if (facility.code === "RESTAURANT") return { href: localePath(lang, "/menu"), label: copy.menu.see }
   return { href: page, label: copy.facilities.actions.discover }
 }
 
