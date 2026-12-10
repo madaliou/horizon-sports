@@ -21,7 +21,7 @@ import type { LoginInput, RegisterInput } from "./validations"
 export type IssuedSession = {
   accessToken: string
   refreshToken: string
-  user: { id: string; email: string }
+  user: { id: string; email: string | null }
 }
 
 type RequestMeta = {
@@ -71,8 +71,9 @@ export async function registerAccount(input: RegisterInput, meta: RequestMeta): 
 }
 
 export async function loginAccount(input: LoginInput, meta: RequestMeta): Promise<IssuedSession> {
-  const email = input.email.toLowerCase()
-  const user = await prisma.user.findUnique({ where: { email } })
+  // Le journal des tentatives garde l'identifiant saisi (e-mail ou nom d'utilisateur).
+  const email = input.identifier.toLowerCase()
+  const user = await prisma.user.findUnique({ where: email.includes("@") ? { email } : { username: email } })
   const now = new Date()
 
   if (!user || user.deletedAt || user.status !== "ACTIVE") {
@@ -164,7 +165,7 @@ export async function revokeSession(refreshToken: string | undefined) {
   })
 }
 
-async function issueSession(userId: string, email: string, meta: RequestMeta): Promise<IssuedSession> {
+async function issueSession(userId: string, email: string | null, meta: RequestMeta): Promise<IssuedSession> {
   const created = await createRefreshRecord(userId, randomUUID(), meta)
   return {
     accessToken: await signAccessToken(userId),

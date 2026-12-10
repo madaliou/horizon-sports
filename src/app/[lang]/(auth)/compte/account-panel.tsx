@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
 
+import { ChangePasswordForm } from "@/components/auth/change-password-form"
 import { getDictionary } from "@/i18n/server"
 import { getAuthContext, isStaff } from "@/lib/auth/session"
 
@@ -15,6 +16,9 @@ export async function AccountPanel() {
       <p className="text-sm text-muted">
         {t.auth.roles} : {auth.roles.join(", ")}
       </p>
+      <div className="mt-6">
+        <ChangePasswordForm labels={t.auth.password} />
+      </div>
     </div>
   )
 }

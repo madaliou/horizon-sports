@@ -9,7 +9,8 @@ datasource db {
 
 model User {
   id                  String              @id @default(cuid())
-  email               String              @unique @db.VarChar(255)
+  email               String?             @unique @db.VarChar(255)
+  username            String?             @unique @db.VarChar(40)
   phone               String?             @db.VarChar(32)
   passwordHash        String              @db.VarChar(255)
   status              UserStatus          @default(ACTIVE)
@@ -510,8 +511,11 @@ model PriceRule {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   labelEn         String?   @db.VarChar(160)
+  /// Identifie une offre fixe d'une installation (ex. ADULT, CHILD, GROUP, EVENT pour la piscine). Vide pour un tarif libre.
+  code            String?   @db.VarChar(40)
   facility        Facility  @relation(fields: [facilityId], references: [id])
 
+  @@unique([facilityId, code])
   @@index([facilityId, active])
 }
 

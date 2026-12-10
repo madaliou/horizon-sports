@@ -14,7 +14,7 @@ const CLIENT_PERMISSIONS = new Set<string>(ROLE_PERMISSIONS.CLIENT)
 
 export type AuthContext = {
   id: string
-  email: string
+  email: string | null
   roles: string[]
   permissions: Set<string>
 }

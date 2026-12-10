@@ -99,7 +99,7 @@ export async function getPublicReceipt(reference: string, lang: Locale): Promise
       ].map(([label, value]) => ({ label, value })),
     }
   }
-  const pool = poolLine(row.payment, lang)
+  const pool = await poolLine(row.payment, lang)
   if (!pool) return null
   return {
     reference: row.number,
@@ -109,7 +109,7 @@ export async function getPublicReceipt(reference: string, lang: Locale): Promise
   }
 }
 
-function poolLine(
+async function poolLine(
   payment: {
     poolEntry: { status: string; visitDate: Date; notes: string | null; facility: { name: string } } | null
     poolGroupVisit: { status: string; visitDate: Date; notes: string | null; facility: { name: string } } | null
@@ -120,15 +120,15 @@ function poolLine(
   const locale = lang === "en" ? "en-GB" : "fr-FR"
   const entry = payment.poolEntry
   if (entry && entry.status !== "CANCELLED") {
-    return { facility: entry.facility.name, formula: offerName(entry.notes, lang), when: new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(entry.visitDate) }
+    return { facility: entry.facility.name, formula: await offerName(entry.notes, lang), when: new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(entry.visitDate) }
   }
   const group = payment.poolGroupVisit
   if (group && group.status !== "CANCELLED") {
-    return { facility: group.facility.name, formula: offerName(group.notes, lang), when: new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(group.visitDate) }
+    return { facility: group.facility.name, formula: await offerName(group.notes, lang), when: new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(group.visitDate) }
   }
   const event = payment.poolEvent
   if (event && event.validationStatus !== "REJECTED") {
-    return { facility: event.facility.name, formula: offerName(event.extraInfo, lang), when: new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(event.startsAt) }
+    return { facility: event.facility.name, formula: await offerName(event.extraInfo, lang), when: new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(event.startsAt) }
   }
   return null
 }
@@ -177,8 +177,8 @@ function pickName(lang: Locale, fr: string, en: string | null) {
   return lang === "en" && en ? en : fr
 }
 
-function offerName(code: string | null, lang: Locale) {
-  const offer = code ? poolOffer(code) : null
+async function offerName(code: string | null, lang: Locale) {
+  const offer = code ? await poolOffer(code) : null
   if (!offer) return code ?? ""
   return pickName(lang, offer.name, offer.nameEn)
 }

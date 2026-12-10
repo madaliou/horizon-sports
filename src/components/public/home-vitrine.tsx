@@ -7,7 +7,7 @@ import type { Dictionary } from "@/i18n/dictionaries"
 import { getDictionary } from "@/i18n/server"
 import { formatXof } from "@/lib/money"
 import { listPitchHolds, listPublicFacilities } from "@/modules/facilities/public"
-import { poolOffers } from "@/modules/offers/pool"
+import { listPoolOffers } from "@/modules/offers/pool"
 import { listGymPlans } from "@/modules/subscriptions/plans"
 
 import { markFor, pitchOrder } from "./facility-icons"
@@ -48,13 +48,16 @@ export function HomeFrame({
   slides,
   places,
   pitches,
+  modes,
 }: {
   t: Dictionary
   href: Href
   book: ReactNode
   slides: HeroSlide[]
   places: Place[]
-  pitches: { name: string; path: string }[]
+  pitches: { name: string; path: string; slug: string; lines: { label: string; amount: number }[] }[]
+  // Cartes salle et piscine avec leurs prix lus en base. Sans elles (écran de chargement), les cartes s'affichent sans prix.
+  modes?: { path: string; lines: { label: string; amount: number }[] }[]
 }) {
   return (
     <>
@@ -99,13 +102,17 @@ export function HomeFrame({
         </Link>
       </div>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {(pitches.length > 0 ? pitches : [{ name: t.prices.modes[0].title, path: t.prices.modes[0].path }]).map((pitch, index) => (
+        {(pitches.length > 0
+          ? pitches
+          : [{ name: t.prices.modes[0].title, path: t.prices.modes[0].path, slug: "", lines: [] }]
+        ).map((pitch, index) => (
           <li key={pitch.path}>
             <ModelCard
-              href={pitches.length > 0 ? `${href("/")}?terrain=${"slug" in pitch ? pitch.slug : ""}#reserver` : journeyHref(href, pitch.path)}
+              href={pitches.length > 0 ? `${href("/")}?terrain=${pitch.slug}#reserver` : journeyHref(href, pitch.path)}
               title={pitch.name}
               text={t.prices.slot}
-              lines={t.prices.modes[0].lines}
+              lines={pitch.lines}
+              empty={pitches.length > 0 ? t.prices.missing : undefined}
               action={t.home.reserve}
               tone={PITCH_TONE[index % PITCH_TONE.length]}
               currency={t.common.currency}
@@ -120,7 +127,8 @@ export function HomeFrame({
               href={journeyHref(href, mode.path)}
               title={mode.title}
               text={mode.text}
-              lines={mode.lines}
+              lines={modes?.find((item) => item.path === mode.path)?.lines ?? []}
+              empty={modes ? t.prices.missing : undefined}
               action={t.home.subscribe}
               tone={MODE_TONE[index % MODE_TONE.length]}
               currency={t.common.currency}
@@ -141,6 +149,7 @@ function ModelCard({
   title,
   text,
   lines,
+  empty,
   action,
   tone,
   currency,
@@ -149,6 +158,7 @@ function ModelCard({
   title: string
   text: string
   lines: { label: string; amount: number }[]
+  empty?: string
   action: string
   tone: string
   currency: string
@@ -162,6 +172,9 @@ function ModelCard({
       <span className="flex flex-1 flex-col px-6 pt-1 pb-6">
         <p className="pb-2 text-sm leading-6 text-[#5c6478]">{text}</p>
         <ul>
+          {lines.length === 0 && empty ? (
+            <li className="border-t border-[#1e2a4a]/10 py-2.5 text-sm text-[#1e2a4a]/70">{empty}</li>
+          ) : null}
           {lines.map((line) => (
             <li key={line.label} className="flex items-baseline justify-between gap-4 border-t border-[#1e2a4a]/10 py-2.5 text-sm">
               <span className="text-[#1e2a4a]/70">{line.label}</span>
@@ -195,10 +208,17 @@ export async function HomeLive({
   const facilities = await listPublicFacilities(lang)
   const bookable = facilities.filter((facility) => facility.bookingMode === "EXCLUSIVE" && facility.status !== "MAINTENANCE")
   const pitches = bookable
-    .map((facility) => ({ name: facility.name, slug: facility.slug, path: href(`/installations/${facility.slug}`) }))
+    .map((facility) => ({
+      name: facility.name,
+      slug: facility.slug,
+      path: href(`/installations/${facility.slug}`),
+      price: facility.pitchPrice,
+      lines: facility.prices.map((price) => ({ label: price.label, amount: price.value })),
+    }))
     .sort((a, b) => pitchOrder(a.path) - pitchOrder(b.path))
   const busy = await listPitchHolds(bookable.map((facility) => ({ id: facility.id, path: href(`/installations/${facility.slug}`) })))
   const plans = await listGymPlans(lang)
+  const poolOffers = await listPoolOffers(lang)
   const offers = {
     gym: plans.map((plan) => ({
       code: plan.code,
@@ -209,7 +229,7 @@ export async function HomeLive({
     })),
     pool: poolOffers.map((offer) => ({
       code: offer.code,
-      name: pick(lang, offer.name, offer.nameEn),
+      name: offer.name,
       price: offer.amount,
       detail: "",
     })),
@@ -260,7 +280,23 @@ export async function HomeLive({
       href={href}
       slides={slides}
       pitches={pitches}
+      modes={[
+        {
+          path: "/installations/salle-de-gym",
+          lines: plans.filter((plan) => plan.sessionCount === 1).map((plan) => ({ label: plan.name, amount: plan.price })),
+        },
+        { path: "/installations/piscine", lines: poolOffers.map((offer) => ({ label: offer.name, amount: offer.amount })) },
+      ]}
       places={[
+        ...t.home.cards
+          .filter((card) => card.path === "/menu")
+          .map((card) => ({
+            href: href(card.path),
+            title: card.title,
+            text: card.text,
+            icon: card.icon,
+            image: placePhoto(card.path),
+          })),
         ...pitches.map((pitch) => ({
           href: pitch.path,
           title: pitch.name,
@@ -268,13 +304,15 @@ export async function HomeLive({
           icon: markFor(pitch.path),
           image: placePhoto(pitch.path),
         })),
-        ...t.home.cards.map((card) => ({
-          href: href(card.path),
-          title: card.title,
-          text: card.text,
-          icon: card.icon,
-          image: placePhoto(card.path),
-        })),
+        ...t.home.cards
+          .filter((card) => card.path !== "/menu")
+          .map((card) => ({
+            href: href(card.path),
+            title: card.title,
+            text: card.text,
+            icon: card.icon,
+            image: placePhoto(card.path),
+          })),
       ]}
       book={
         <QuickBook

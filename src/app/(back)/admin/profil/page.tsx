@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { AdminHeading } from "@/components/admin/admin-frame"
+import { ChangePasswordForm } from "@/components/auth/change-password-form"
+import { dictionaryFor } from "@/i18n/dictionaries"
 import { accountDisplayName } from "@/lib/auth/display"
 import { getAccountIdentity } from "@/lib/auth/identity"
 import { requireStaff } from "@/lib/auth/session"
@@ -36,6 +38,9 @@ async function Profile() {
           <p className="mt-2 text-sm text-muted">{identity.roleLabel}</p>
           <p className="mt-1 truncate text-sm">{identity.email}</p>
         </div>
+      </section>
+      <section className="mt-6 max-w-xl rounded-2xl bg-[#fffdf8] p-5 ring-1 ring-[#1e2a4a]/10">
+        <ChangePasswordForm labels={dictionaryFor("fr").auth.password} />
       </section>
     </>
   )

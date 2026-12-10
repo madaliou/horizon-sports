@@ -4,7 +4,16 @@ import { join } from "node:path"
 import { hash } from "@node-rs/argon2"
 import { PrismaClient } from "@prisma/client"
 
-import { categoryCatalog, complexCatalog, facilityCatalog, gymPlanCatalog } from "./catalog"
+import {
+  categoryCatalog,
+  complexCatalog,
+  defaultPitchPrice,
+  facilityCatalog,
+  gymPlanCatalog,
+  pitchPriceByCode,
+  pitchSlot,
+  poolOfferCatalog,
+} from "./catalog"
 import { PERMISSIONS, ROLE_PERMISSIONS, ROLES } from "../src/modules/auth/permissions"
 
 const prisma = new PrismaClient()
@@ -62,7 +71,56 @@ async function main() {
   })
 
   await seedCatalog(prisma)
+  await seedDefaultPitchPrices(prisma)
+  await seedPoolOffers(prisma)
   await seedStandInPhotos(prisma)
+}
+
+// Tarif de départ des terrains (voir prisma/catalog.ts). Posé seulement si le terrain n'a encore aucun tarif,
+// pour ne jamais écraser ce qui a été saisi en base ou dans l'administration.
+async function seedDefaultPitchPrices(db: PrismaClient) {
+  const pitches = await db.facility.findMany({
+    where: { bookingMode: "EXCLUSIVE", deletedAt: null },
+    select: { id: true, code: true, _count: { select: { priceRules: true } } },
+  })
+  for (const pitch of pitches) {
+    if (pitch._count.priceRules > 0) continue
+    await db.priceRule.create({
+      data: {
+        facilityId: pitch.id,
+        label: pitchSlot.label,
+        labelEn: pitchSlot.labelEn,
+        amount: pitchPriceByCode[pitch.code] ?? defaultPitchPrice,
+        currency: "XOF",
+        durationMinutes: pitchSlot.durationMinutes,
+        active: true,
+      },
+    })
+  }
+}
+
+// Offres de la piscine : une ligne PriceRule par code. Créées si absentes, jamais modifiées.
+async function seedPoolOffers(db: PrismaClient) {
+  const pool = await db.facility.findUnique({ where: { code: "POOL" }, select: { id: true } })
+  if (!pool) return
+  for (const offer of poolOfferCatalog) {
+    const existing = await db.priceRule.findFirst({
+      where: { facilityId: pool.id, code: offer.code },
+      select: { id: true },
+    })
+    if (existing) continue
+    await db.priceRule.create({
+      data: {
+        facilityId: pool.id,
+        code: offer.code,
+        label: offer.label,
+        labelEn: offer.labelEn,
+        amount: offer.amount,
+        currency: "XOF",
+        active: true,
+      },
+    })
+  }
 }
 
 async function seedCatalog(db: PrismaClient) {
@@ -128,17 +186,10 @@ async function seedCatalog(db: PrismaClient) {
   const gym = await db.facility.findUnique({ where: { code: "GYM" } })
   if (!gym) return
   for (const plan of gymPlanCatalog) {
+    // Création seule : le prix et le texte d'une formule déjà en base ne sont jamais réécrits.
     const saved = await db.subscriptionPlan.upsert({
       where: { code: plan.code },
-      update: {
-        name: plan.name,
-        nameEn: plan.nameEn,
-        description: plan.description,
-        descriptionEn: plan.descriptionEn,
-        price: plan.price,
-        durationDays: plan.durationDays,
-        status: "ACTIVE",
-      },
+      update: {},
       create: { ...plan, currency: "XOF", status: "ACTIVE" },
     })
     await db.subscriptionPlanFacility.upsert({

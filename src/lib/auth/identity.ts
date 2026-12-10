@@ -12,14 +12,17 @@ export async function getAccountIdentity(userId: string): Promise<AccountIdentit
     where: { id: userId },
     select: {
       email: true,
+      username: true,
       employee: { select: { firstName: true, lastName: true, jobTitle: true } },
       customer: { select: { firstName: true, lastName: true } },
       roles: { select: { role: { select: { code: true, name: true } } } },
     },
   })
 
+  // Un compte peut n'avoir qu'un nom d'utilisateur : il sert alors d'identifiant affiché.
+  const login = user.username ?? user.email ?? "compte"
   const person = user.employee ?? user.customer
-  const firstName = person?.firstName.trim() || titleFromEmail(user.email)
+  const firstName = person?.firstName.trim() || titleFromEmail(login)
   const lastName = person?.lastName.trim() || ""
   const primary = [...user.roles].sort(
     (left, right) => rank(left.role.code) - rank(right.role.code),
@@ -28,9 +31,9 @@ export async function getAccountIdentity(userId: string): Promise<AccountIdentit
   return {
     firstName,
     lastName,
-    email: user.email,
+    email: user.email ?? login,
     roleLabel: user.employee?.jobTitle.trim() || primary?.role.name || "Compte",
-    initials: initials(firstName, lastName, user.email),
+    initials: initials(firstName, lastName, login),
   }
 }
 
