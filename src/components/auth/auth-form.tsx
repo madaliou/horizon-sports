@@ -5,6 +5,8 @@ import { useState, type FormEvent } from "react"
 
 import type { Dictionary } from "@/i18n/dictionaries"
 
+import { PasswordInput } from "./password-input"
+
 type Mode = "login" | "register"
 type Strings = Dictionary["form"]
 
@@ -39,7 +41,7 @@ export function AuthForm({
 
     const payload =
       mode === "login"
-        ? { email: form.get("email"), password: form.get("password") }
+        ? { identifier: form.get("identifier"), password: form.get("password") }
         : {
             firstName: form.get("firstName"),
             lastName: form.get("lastName"),
@@ -73,16 +75,26 @@ export function AuthForm({
           <Field label={strings.lastName} name="lastName" autoComplete="family-name" />
         </div>
       ) : null}
-      <Field label={strings.email} name="email" type="email" autoComplete="email" />
+      {mode === "login" ? (
+        <Field label={strings.identifier} name="identifier" autoComplete="username" />
+      ) : (
+        <Field label={strings.email} name="email" type="email" autoComplete="email" />
+      )}
       {mode === "register" ? (
         <Field label={strings.phone} name="phone" type="tel" autoComplete="tel" required={false} />
       ) : null}
-      <Field
-        label={strings.password}
-        name="password"
-        type="password"
-        autoComplete={mode === "login" ? "current-password" : "new-password"}
-      />
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span>{strings.password}</span>
+        <PasswordInput
+          name="password"
+          required
+          aria-label={strings.password}
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
+          showLabel={strings.showPassword}
+          hideLabel={strings.hidePassword}
+          className="h-11 rounded-xl border border-line bg-surface px-3 outline-none focus:border-accent"
+        />
+      </label>
       {error ? (
         <p className="text-sm text-ink" role="alert">
           {error}

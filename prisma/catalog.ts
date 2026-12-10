@@ -139,6 +139,19 @@ export const gymPlanCatalog = [
   },
 ]
 
+// Valeurs de départ des tarifs. Elles ne servent qu'à remplir une base neuve :
+// ensuite les prix se modifient dans la table (PriceRule, SubscriptionPlan) et ne sont jamais réécrits depuis ce fichier.
+export const pitchSlot = { label: "Créneau de 1 h 30", labelEn: "1 h 30 slot", durationMinutes: 90 }
+export const defaultPitchPrice = 30000
+export const pitchPriceByCode: Record<string, number> = { FOOTBALL_SMALL: 25000 }
+
+export const poolOfferCatalog = [
+  { code: "ADULT", label: "Entrée adulte", labelEn: "Adult entry", amount: 2000 },
+  { code: "CHILD", label: "Entrée enfant", labelEn: "Child entry", amount: 1000 },
+  { code: "GROUP", label: "Groupe", labelEn: "Group", amount: 15000 },
+  { code: "EVENT", label: "Événement", labelEn: "Event", amount: 25000 },
+]
+
 export const categoryCatalog = [
   { code: "sport", name: "Sport", nameEn: "Sport", sortOrder: 1 },
   { code: "aquatique", name: "Aquatique", nameEn: "Aquatics", sortOrder: 2 },

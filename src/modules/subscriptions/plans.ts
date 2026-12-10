@@ -21,31 +21,22 @@ export async function listGymPlans(lang: Locale): Promise<GymPlan[]> {
   const gym = await prisma.facility.findFirst({ where: { code: "GYM", deletedAt: null }, select: { id: true } })
   if (!gym) return []
 
+  // Une formule absente est créée avec le catalogue de départ. Une formule déjà en base n'est jamais modifiée :
+  // son prix, son texte et son statut se changent dans la table SubscriptionPlan.
+  const known = new Set(
+    (await prisma.subscriptionPlan.findMany({ select: { code: true } })).map((plan) => plan.code),
+  )
   for (const plan of gymPlanCatalog) {
-    const saved = await prisma.subscriptionPlan.upsert({
-      where: { code: plan.code },
-      update: {
-        name: plan.name,
-        nameEn: plan.nameEn,
-        description: plan.description,
-        descriptionEn: plan.descriptionEn,
-        price: plan.price,
-        durationDays: plan.durationDays,
-        sessionCount: "sessionCount" in plan ? plan.sessionCount : null,
-        status: "ACTIVE",
-      },
-      create: {
+    if (known.has(plan.code)) continue
+    const saved = await prisma.subscriptionPlan.create({
+      data: {
         ...plan,
         sessionCount: "sessionCount" in plan ? plan.sessionCount : null,
         currency: "XOF",
         status: "ACTIVE",
       },
     })
-    await prisma.subscriptionPlanFacility.upsert({
-      where: { planId_facilityId: { planId: saved.id, facilityId: gym.id } },
-      update: {},
-      create: { planId: saved.id, facilityId: gym.id },
-    })
+    await prisma.subscriptionPlanFacility.create({ data: { planId: saved.id, facilityId: gym.id } })
   }
 
   const rows = await prisma.subscriptionPlan.findMany({

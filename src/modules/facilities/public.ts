@@ -181,10 +181,15 @@ function presentFacility(row: {
   closures: { id: string; startsAt: Date; endsAt: Date; reason: string; reasonEn: string | null }[]
 }, now: Date, lang: Locale) {
   const t = dictionaryFor(lang)
+  const activePrices = row.priceRules.filter(
+    (rule) => (!rule.validFrom || rule.validFrom <= now) && (!rule.validTo || rule.validTo >= now),
+  )
   return {
     id: row.id,
     code: row.code,
     slug: row.slug,
+    // Même règle que la réservation : un prix n'est annoncé que s'il n'y a qu'un seul tarif actif.
+    pitchPrice: activePrices.length === 1 ? activePrices[0].amount : null,
     name: pick(lang, row.name, row.nameEn),
     description: pick(lang, row.description, row.descriptionEn),
     capacity: row.capacity,
@@ -200,9 +205,12 @@ function presentFacility(row: {
       day: t.common.days[slot.dayOfWeek - 1] ?? t.common.day,
       hours: `${formatClock(slot.opensAt, lang)} – ${formatClock(slot.closesAt, lang)}`,
     })),
-    prices: row.priceRules
-      .filter((rule) => (!rule.validFrom || rule.validFrom <= now) && (!rule.validTo || rule.validTo >= now))
-      .map((rule) => ({ id: rule.id, label: pick(lang, rule.label, rule.labelEn), amount: formatXof(rule.amount) })),
+    prices: activePrices.map((rule) => ({
+      id: rule.id,
+      label: pick(lang, rule.label, rule.labelEn),
+      amount: formatXof(rule.amount),
+      value: rule.amount,
+    })),
     equipment: row.equipment.map((item) => ({
       name: item.equipment.name,
       quantity: item.quantity,

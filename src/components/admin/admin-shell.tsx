@@ -8,6 +8,7 @@ import { brand } from "@/config/brand"
 import type { AccountIdentity } from "@/lib/auth/display"
 
 import { AccountMenu } from "./account-menu"
+import { AdminIcon } from "./admin-icon"
 import { AdminNav, type AdminNavItem } from "./admin-nav"
 import { ReadyWatch } from "./ready-watch"
 
@@ -74,13 +75,13 @@ export function AdminShell({
       {watchKitchen ? <ReadyWatch /> : null}
 
       <div className="md:flex print:block">
-        <div className={`relative hidden min-w-0 shrink-0 print:hidden md:block motion-safe:transition-[width] motion-safe:duration-300 ${collapsed ? "w-0" : "w-64"}`}>
+        <div className={`relative hidden min-w-0 shrink-0 print:hidden md:block motion-safe:transition-[width] motion-safe:duration-300 ${collapsed ? "w-[4.25rem]" : "w-64"}`}>
           <div className="overflow-hidden">
-            <aside inert={collapsed} className="sticky top-16 h-[calc(100svh-4rem)] w-64 border-r border-[#e4c56e]/25 bg-[#1e2a4a] text-[#f6edd0]">
+            <aside className="sticky top-16 h-[calc(100svh-4rem)] w-64 border-r border-[#e4c56e]/25 bg-[#1e2a4a] text-[#f6edd0]">
               <div className="flex h-full w-64 flex-col">
                 <span className="block h-1 shrink-0 bg-[#c9a44a]" />
-                <AdminNav key={pathname} items={items} />
-                <StorefrontLink />
+                <AdminNav key={pathname} items={items} collapsed={collapsed} />
+                <StorefrontLink collapsed={collapsed} />
               </div>
             </aside>
           </div>
@@ -88,8 +89,8 @@ export function AdminShell({
         <button
           type="button"
           onClick={toggleSidebar}
-          aria-label={collapsed ? "Afficher le menu" : "Masquer le menu"}
-          className={`fixed top-[130px] z-30 hidden size-6 cursor-pointer place-items-center rounded-full border border-[#c9a44a] bg-[#fffdf8] text-[#1e2a4a] shadow-sm motion-safe:transition-[left] motion-safe:duration-300 print:hidden md:grid ${collapsed ? "left-1" : "left-64 -translate-x-1/2"}`}
+          aria-label={collapsed ? "Agrandir le menu" : "Réduire le menu"}
+          className={`fixed top-[130px] z-30 hidden size-6 cursor-pointer place-items-center rounded-full border border-[#c9a44a] bg-[#fffdf8] text-[#1e2a4a] shadow-sm motion-safe:transition-[left] motion-safe:duration-300 print:hidden md:grid ${collapsed ? "left-[4.25rem]" : "left-64"} -translate-x-1/2`}
         >
           <Chevron pointing={collapsed ? "right" : "left"} />
         </button>
@@ -130,12 +131,19 @@ export function AdminShell({
   )
 }
 
-function StorefrontLink() {
+function StorefrontLink({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <div className="mt-auto px-3 pt-3 pb-4">
-      <Link href="/" className="group flex items-center justify-between rounded-xl border border-[#e4c56e]/35 px-3 py-2.5 text-sm text-[#e4c56e] transition duration-300 hover:bg-[#e4c56e]/10">
-        Voir la vitrine
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden className="transition duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+      <Link
+        href="/"
+        target="_blank"
+        rel="noopener noreferrer"
+        title={collapsed ? "Voir la vitrine" : undefined}
+        className="group flex items-center rounded-xl border border-[#e4c56e]/35 px-3 py-2.5 text-sm text-[#e4c56e] transition duration-300 hover:bg-[#e4c56e]/10"
+      >
+        <AdminIcon name="vitrine" className={collapsed ? "" : "mr-3"} />
+        <span className={collapsed ? "sr-only" : "min-w-0 flex-1 truncate"}>Voir la vitrine</span>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden className={`shrink-0 transition duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${collapsed ? "hidden" : ""}`}>
           <path d="M4 10 10 4M5.5 4H10v4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </Link>

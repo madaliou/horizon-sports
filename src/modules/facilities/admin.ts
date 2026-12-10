@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 
-const ORDER = ["GYM", "POOL", "FOOTBALL_LARGE", "FOOTBALL_SMALL", "TENNIS", "BASKETBALL", "RESTAURANT"]
+export const FACILITY_ORDER = ["GYM", "POOL", "FOOTBALL_LARGE", "FOOTBALL_SMALL", "TENNIS", "BASKETBALL", "RESTAURANT"]
+const ORDER = FACILITY_ORDER
 
 const DAYS = ["", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
 

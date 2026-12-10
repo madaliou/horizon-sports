@@ -4,14 +4,16 @@ import { useEffect, useMemo, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { useRouter } from "next/navigation"
 
-import { countStock, keepBon, sendBon, takeDelivery } from "@/modules/stock/actions"
+import { countMany, countStock, keepBon, sendBon, takeDelivery } from "@/modules/stock/actions"
 import type { CaveArticle, CaveBon, CaveCorrection, CaveMove } from "@/modules/stock/service"
+
+import { BulkInventory } from "./bulk-inventory"
 
 const BON_STATUS = { DRAFT: "Brouillon", SENT: "Envoyé", PARTIAL: "Reçu en partie", RECEIVED: "Reçu", CANCELLED: "Annulé" }
 
 export function CaveDesk({ articles, bons, moves }: { articles: CaveArticle[]; bons: CaveBon[]; moves: CaveMove[] }) {
   const router = useRouter()
-  const { saveCount, countError, live } = useCounts(articles)
+  const { saveCount, saveMany, countError, live } = useCounts(articles)
   const [query, setQuery] = useState("")
   const [deliveryError, setDeliveryError] = useState<Record<string, string>>({})
   async function saveDelivery(formData: FormData) {
@@ -52,26 +54,35 @@ export function CaveDesk({ articles, bons, moves }: { articles: CaveArticle[]; b
       {shown.length === 0 ? (
         <p className="mt-6 text-sm text-[#6b645c]">{available === 0 ? "Aucune boisson en stock." : "Aucune boisson ne correspond."}</p>
       ) : (
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="mt-5 grid items-start gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {shown.map((article) => {
             const low = article.threshold > 0 && article.onHand < article.threshold
             return (
-              <li key={article.id} className="overflow-hidden rounded-2xl bg-[#fffdf8] ring-1 ring-[#1e2a4a]/10">
-                <span className={`block h-1 ${low ? "bg-[#c9a44a]" : "bg-[#1e2a4a]"}`} />
-                <div className="px-4 py-4">
-                  <p className="text-xs text-[#6b645c]">{shelfName(article.supplier)} · {article.detail}</p>
-                  <h2 className="mt-1 font-display text-2xl text-[#1e2a4a]">{article.name}</h2>
-                  <p className="mt-3 font-display text-5xl text-[#1e2a4a] tabular-nums">{article.onHand}</p>
-                  <p className="text-xs text-[#6b645c]">{low ? `Stock faible · minimum ${article.threshold}` : "disponible"}</p>
-                  <form action={saveCount} className="mt-3">
-                    <input type="hidden" name="id" value={article.id} />
-                    <div className="flex items-center gap-1.5">
-                      <input key={`${article.id}-${article.onHand}`} name="quantity" required inputMode="numeric" defaultValue={article.onHand} aria-label={`Corriger ${article.name}`} className="h-8 w-16 rounded-lg border border-[#1e2a4a]/15 px-2 text-sm" />
-                      <Commit label="Corriger" quiet />
+              <li key={article.id} className="overflow-hidden rounded-xl bg-[#fffdf8] ring-1 ring-[#1e2a4a]/10">
+                <span className={`block h-0.5 ${low ? "bg-[#c9a44a]" : "bg-[#1e2a4a]"}`} />
+                <div className="px-3 py-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h2 className="truncate font-display text-lg leading-tight text-[#1e2a4a]">{article.name}</h2>
+                      <p className="truncate text-[11px] text-[#6b645c]">{shelfName(article.supplier)} · {article.detail}</p>
                     </div>
-                    <input name="reason" required minLength={3} maxLength={180} placeholder="Motif : casse, écart de comptage…" aria-label={`Motif ${article.name}`} className="mt-1.5 h-8 w-full rounded-lg border border-[#1e2a4a]/15 px-2 text-sm" />
-                    {countError[article.id] ? <p className="mt-1 text-xs text-[#9a3b2f]">{countError[article.id]}</p> : null}
-                  </form>
+                    <p className="font-display text-3xl leading-none text-[#1e2a4a] tabular-nums">{article.onHand}</p>
+                  </div>
+                  <details className="mt-1.5" open={Boolean(countError[article.id])}>
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                      <span className={`text-[11px] ${low ? "text-[#8a6a1c]" : "text-[#6b645c]"}`}>{low ? `Stock faible · min. ${article.threshold}` : "disponible"}</span>
+                      <span className="rounded-full px-2 py-0.5 text-xs text-[#1e2a4a] ring-1 ring-[#1e2a4a]/15 hover:bg-[#1e2a4a]/5">Corriger</span>
+                    </summary>
+                    <form action={saveCount} className="mt-2">
+                      <input type="hidden" name="id" value={article.id} />
+                      <div className="flex items-center gap-1.5">
+                        <input key={`${article.id}-${article.onHand}`} name="quantity" required inputMode="numeric" defaultValue={article.onHand} aria-label={`Corriger ${article.name}`} className="h-8 w-16 rounded-lg border border-[#1e2a4a]/15 px-2 text-sm" />
+                        <Commit label="Enregistrer" quiet />
+                      </div>
+                      <input name="reason" required minLength={3} maxLength={180} placeholder="Motif : casse, écart de comptage…" aria-label={`Motif ${article.name}`} className="mt-1.5 h-8 w-full rounded-lg border border-[#1e2a4a]/15 px-2 text-sm" />
+                      {countError[article.id] ? <p className="mt-1 text-xs text-[#9a3b2f]">{countError[article.id]}</p> : null}
+                    </form>
+                  </details>
                 </div>
               </li>
             )
@@ -152,19 +163,8 @@ export function CaveDesk({ articles, bons, moves }: { articles: CaveArticle[]; b
 
       <details className="mt-10">
         <summary className="cursor-pointer font-display text-2xl text-[#1e2a4a]">Pas encore inventoriées · {waiting.length}</summary>
-        <p className="mt-2 text-sm text-[#6b645c]">Note le nombre que tu as. Il apparaît ensuite dans le stock.</p>
-        <ul className="mt-3 divide-y divide-[#1e2a4a]/10">
-          {waiting.map((article) => (
-            <li key={article.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="text-sm text-[#1e2a4a]">{article.name} <span className="text-[#6b645c]">· {shelfName(article.supplier)}</span></span>
-              <form action={saveCount} className="flex items-center gap-1.5">
-                <input type="hidden" name="id" value={article.id} />
-                <input name="quantity" required inputMode="numeric" placeholder="Nombre" aria-label={`Inventaire ${article.name}`} className="h-8 w-16 rounded-lg border border-[#1e2a4a]/15 px-2 text-sm" />
-                <Commit label="Inventorier" />
-              </form>
-            </li>
-          ))}
-        </ul>
+        <p className="mt-2 text-sm text-[#6b645c]">Coche plusieurs boissons, note le nombre de chacune, puis inventorie-les en une fois. Elles apparaissent ensuite dans le stock.</p>
+        <BulkInventory articles={waiting} shelf={shelfName} onSave={saveMany} />
       </details>
 
       {moves.length > 0 ? (
@@ -258,7 +258,33 @@ function useCounts(articles: CaveArticle[]) {
     }
     router.refresh()
   }
-  return { saveCount, countError, live }
+  async function saveMany(entries: { id: string; quantity: number }[]): Promise<{ error?: string; notice?: string }> {
+    const ids = entries.map((entry) => entry.id)
+    setOverrides((current) => ({ ...current, ...Object.fromEntries(entries.map((entry) => [entry.id, entry.quantity])) }))
+    const forget = (list: string[]) =>
+      setOverrides((current) => {
+        const next = { ...current }
+        for (const id of list) delete next[id]
+        return next
+      })
+    let result: Awaited<ReturnType<typeof countMany>>
+    try {
+      result = await countMany(entries)
+    } catch {
+      forget(ids)
+      return { error: "L'inventaire n'a pas été enregistré." }
+    }
+    if (result.error) {
+      forget(ids)
+      return { error: result.error }
+    }
+    const counted = result.counted ?? []
+    forget(ids.filter((id) => !counted.includes(id)))
+    router.refresh()
+    const done = `${counted.length} boisson${counted.length > 1 ? "s" : ""} inventoriée${counted.length > 1 ? "s" : ""}.`
+    return { notice: result.skipped?.length ? `${done} Déjà inventoriée : ${result.skipped.join(", ")}.` : done }
+  }
+  return { saveCount, saveMany, countError, live }
 }
 
 function Commit({ label, quiet = false, light = false }: { label: string; quiet?: boolean; light?: boolean }) {

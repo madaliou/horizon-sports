@@ -4,12 +4,12 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
 import { PlaceFrame } from "@/components/public/place-card"
-import { pick, type Locale } from "@/i18n/config"
+import type { Locale } from "@/i18n/config"
 import { alternates, getDictionary } from "@/i18n/server"
 import { formatXof } from "@/lib/money"
 import { isSlotStart } from "@/modules/bookings/slots"
 import { facilityAction, getPublicFacility } from "@/modules/facilities/public"
-import { poolOffers } from "@/modules/offers/pool"
+import { listPoolOffers } from "@/modules/offers/pool"
 import { listGymPlans } from "@/modules/subscriptions/plans"
 
 type Params = Promise<{ slug: string }>
@@ -45,6 +45,7 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
   const action = facilityAction(facility, lang)
   const f = t.facilities
   const gymPlans = facility.code === "GYM" ? await listGymPlans(lang) : []
+  const poolOffers = facility.code === "POOL" ? await listPoolOffers(lang) : []
   const requested = facility.bookingMode === "EXCLUSIVE" ? slotRange(query.date, query.time, lang) : null
   const exclusiveHref = `${href("/")}#reserver`
   const journeyHref =
@@ -253,7 +254,7 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
                   href={`${href("/")}?parcours=piscine&formule=${offer.code}#reserver`}
                   className="flex h-full flex-col rounded-2xl border border-[#1e2a4a]/10 bg-[#f6f1e7] px-4 py-4 text-[#1e2a4a]"
                 >
-                  <span className="text-sm">{pick(lang, offer.name, offer.nameEn)}</span>
+                  <span className="text-sm">{offer.name}</span>
                   <span className="mt-3 font-display text-3xl leading-none tabular-nums">
                     {formatXof(offer.amount)} <span className="font-sans text-sm">{t.common.currency}</span>
                   </span>

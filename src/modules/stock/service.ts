@@ -248,6 +248,45 @@ export async function countBottle(productId: string, quantity: number, userId: s
   })
 }
 
+// Première prise d'inventaire de plusieurs boissons d'un coup (tout ou rien).
+// Une boisson déjà inventoriée n'est jamais écrasée : une correction demande un motif.
+export async function countBottles(
+  entries: { id: string; quantity: number }[],
+  userId: string,
+): Promise<{ counted: string[]; skipped: string[] }> {
+  const wanted = new Map(entries.map((entry) => [entry.id, entry.quantity]))
+  return prisma.$transaction(async (tx) => {
+    const products = await tx.product.findMany({
+      where: { id: { in: [...wanted.keys()] }, sku: { startsWith: "b-" }, deletedAt: null },
+      select: { id: true, name: true, movements: { where: { referenceType: "OPENING" }, take: 1, select: { id: true } } },
+    })
+    const counted: string[] = []
+    const skipped: string[] = []
+    for (const product of products) {
+      if (product.movements.length > 0) {
+        skipped.push(product.name)
+        continue
+      }
+      const quantity = wanted.get(product.id) ?? 0
+      await tx.product.update({ where: { id: product.id }, data: { quantity } })
+      await tx.stockMovement.create({
+        data: {
+          productId: product.id,
+          type: "ADJUSTMENT",
+          quantity,
+          balanceAfter: quantity,
+          referenceType: "OPENING",
+          referenceId: randomBytes(8).toString("hex"),
+          note: "Inventaire",
+          createdById: userId,
+        },
+      })
+      counted.push(product.id)
+    }
+    return { counted, skipped }
+  })
+}
+
 export async function setBottleThreshold(productId: string, threshold: number) {
   await prisma.product.updateMany({ where: { id: productId, sku: { startsWith: "b-" }, deletedAt: null }, data: { alertThreshold: threshold } })
 }

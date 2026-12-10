@@ -76,7 +76,7 @@ async function confirmGym(code: string, guest: Guest) {
 }
 
 async function confirmPool(code: string, guest: Guest) {
-  const offer = poolOffer(code)
+  const offer = await poolOffer(code)
   const facility = await prisma.facility.findFirst({
     where: { code: "POOL", isPublic: true, deletedAt: null, status: "ACTIVE" },
     select: { id: true },
@@ -119,7 +119,7 @@ async function ensureCustomer(tx: Tx, guest: Guest) {
 
 async function createPoolRecord(
   tx: Tx,
-  offer: NonNullable<ReturnType<typeof poolOffer>>,
+  offer: NonNullable<Awaited<ReturnType<typeof poolOffer>>>,
   facilityId: string,
   customerId: string,
   guest: Guest,

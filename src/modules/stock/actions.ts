@@ -5,7 +5,7 @@ import { z } from "zod"
 
 import { requirePagePermission } from "@/lib/auth/session"
 
-import { countBottle, markBonSent, receiveBon, saveBon, setBottleThreshold } from "./service"
+import { countBottle, countBottles, markBonSent, receiveBon, saveBon, setBottleThreshold } from "./service"
 
 const amount = z.coerce.number().int().min(0).max(100000)
 
@@ -20,6 +20,26 @@ export async function countStock(formData: FormData) {
   revalidatePath("/admin/stock")
   revalidatePath("/admin/caisse")
   return {}
+}
+
+const countList = z.array(z.object({ id: z.string().min(1), quantity: amount })).min(1).max(200)
+
+export async function countMany(entries: { id: string; quantity: number }[]): Promise<{ error?: string; counted?: string[]; skipped?: string[] }> {
+  const auth = await requirePagePermission("stock.manage")
+  const parsed = countList.safeParse(entries)
+  if (!parsed.success) return { error: "Indique un nombre entier pour chaque boisson choisie." }
+  const unique = [...new Map(parsed.data.map((entry) => [entry.id, entry])).values()]
+  try {
+    const result = await countBottles(unique, auth.id)
+    if (result.counted.length === 0) {
+      return { error: result.skipped.length > 0 ? `Déjà inventoriée : ${result.skipped.join(", ")}. Corrige-la depuis sa carte.` : "Boissons introuvables." }
+    }
+    revalidatePath("/admin/stock")
+    revalidatePath("/admin/caisse")
+    return result
+  } catch {
+    return { error: "L'inventaire n'a pas été enregistré." }
+  }
 }
 
 export async function saveThreshold(formData: FormData) {

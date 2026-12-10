@@ -25,7 +25,7 @@ export function QuickBook({
   locale,
   labels,
 }: {
-  pitches: { name: string; path: string; slug: string }[]
+  pitches: { name: string; path: string; slug: string; price: number | null }[]
   busy: { path: string; start: string; end: string }[]
   offers: { gym: Offer[]; pool: Offer[] }
   currency: string
@@ -467,7 +467,13 @@ export function QuickBook({
               {labels.reserve}
             </button>
             <div className="mx-auto mt-3 max-w-md text-[13px] leading-5 text-[#1e2a4a]/60">
-              <p>{labels.priceFollows}</p>
+              {chosen.price !== null ? (
+                <p className="font-display text-xl tracking-tight text-[#1e2a4a] tabular-nums">
+                  {formatXof(chosen.price)} {currency}
+                </p>
+              ) : (
+                <p>{labels.priceFollows}</p>
+              )}
               <p>{labels.note}</p>
               <p>{labels.locksAfterPay}</p>
             </div>
@@ -505,7 +511,7 @@ export function QuickBook({
         }}
         summary={
           draft.kind === "pitch"
-            ? `${draft.name} · ${fullDate(draft.day, intl)} · ${clockFromMinutes(draft.minutes)} – ${clockFromMinutes(draft.minutes + 90)}`
+            ? `${draft.name} · ${fullDate(draft.day, intl)} · ${clockFromMinutes(draft.minutes)} – ${clockFromMinutes(draft.minutes + 90)}${priceSuffix(pitches, draft.slug, currency)}`
             : draft.label
         }
         pending={pending}
@@ -739,6 +745,11 @@ function chip(selected: boolean) {
   return `cursor-pointer rounded-full border px-3 py-1.5 text-sm ${
     selected ? "border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0]" : "border-[#d5deef] bg-white text-[#1e2a4a] hover:border-[#1e2a4a]"
   }`
+}
+
+function priceSuffix(pitches: { slug: string; price: number | null }[], slug: string, currency: string) {
+  const price = pitches.find((item) => item.slug === slug)?.price
+  return price == null ? "" : ` · ${formatXof(price)} ${currency}`
 }
 
 function clock(hour: number, minute: number) {

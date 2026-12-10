@@ -8,8 +8,12 @@ export const registerSchema = z.object({
   password: z.string().min(8).max(72),
 })
 
+// Nom d'utilisateur : minuscules, chiffres, point, tiret et tiret bas. Sans « @ », pour ne jamais être pris pour un e-mail.
+export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,39}$/
+
+// L'identifiant est un e-mail ou un nom d'utilisateur.
 export const loginSchema = z.object({
-  email: z.email().trim().max(255),
+  identifier: z.string().trim().min(1).max(255),
   password: z.string().min(1).max(72),
 })
 

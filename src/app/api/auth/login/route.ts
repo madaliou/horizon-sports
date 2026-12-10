@@ -7,7 +7,9 @@ import { loginSchema } from "@/modules/auth/validations"
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request)
-    const parsed = loginSchema.safeParse(await request.json())
+    const body = (await request.json()) as { identifier?: unknown; email?: unknown; password?: unknown } | null
+    // « email » reste accepté pour les clients existants (Postman, scripts).
+    const parsed = loginSchema.safeParse({ identifier: body?.identifier ?? body?.email, password: body?.password })
     if (!parsed.success) {
       throw new AppError("Les informations envoyées sont incomplètes ou invalides.", 400)
     }

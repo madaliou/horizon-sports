@@ -4,14 +4,17 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
 
+import { AdminIcon, type AdminIconName } from "./admin-icon"
+
 export type AdminNavItem = {
   href: string
   label: string
+  icon?: AdminIconName
   exact?: boolean
   children?: { href: string; label: string }[]
 }
 
-export function AdminNav({ items, onNavigate }: { items: AdminNavItem[]; onNavigate?: () => void }) {
+export function AdminNav({ items, onNavigate, collapsed = false }: { items: AdminNavItem[]; onNavigate?: () => void; collapsed?: boolean }) {
   const pathname = usePathname()
   const [opened, setOpened] = useState<Record<string, boolean>>({})
   return (
@@ -19,10 +22,10 @@ export function AdminNav({ items, onNavigate }: { items: AdminNavItem[]; onNavig
       {items.map((item) => {
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
         const childCurrent = item.children?.some((child) => pathname === child.href || pathname.startsWith(`${child.href}/`)) ?? false
-        const open = opened[item.href] ?? childCurrent
+        const open = !collapsed && (opened[item.href] ?? childCurrent)
         return (
           <div key={item.href}>
-            {item.children?.length ? (
+            {item.children?.length && !collapsed ? (
               <div className={`flex items-center rounded-lg transition-colors duration-200 ${active ? "bg-white/[0.07]" : "hover:bg-white/[0.05]"}`}>
                 <Link
                   href={item.href}
@@ -30,7 +33,7 @@ export function AdminNav({ items, onNavigate }: { items: AdminNavItem[]; onNavig
                   aria-current={active ? "page" : undefined}
                   className={rowClass(active, true)}
                 >
-                  {item.label}
+                  <NavLabel item={item} active={active} collapsed={collapsed} />
                 </Link>
                 <button
                   type="button"
@@ -43,8 +46,14 @@ export function AdminNav({ items, onNavigate }: { items: AdminNavItem[]; onNavig
                 </button>
               </div>
             ) : (
-              <Link href={item.href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={rowClass(active)}>
-                {item.label}
+              <Link
+                href={item.href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                title={collapsed ? item.label : undefined}
+                className={rowClass(active)}
+              >
+                <NavLabel item={item} active={active} collapsed={collapsed} />
               </Link>
             )}
             {open && item.children?.length ? (
@@ -73,6 +82,20 @@ export function AdminNav({ items, onNavigate }: { items: AdminNavItem[]; onNavig
         )
       })}
     </nav>
+  )
+}
+
+function NavLabel({ item, active, collapsed }: { item: AdminNavItem; active: boolean; collapsed: boolean }) {
+  return (
+    <>
+      {item.icon ? (
+        <AdminIcon
+          name={item.icon}
+          className={`${collapsed ? "" : "mr-3"} transition-colors duration-200 ${active ? "text-[#e4c56e]" : "text-[#f6edd0]/55"}`}
+        />
+      ) : null}
+      <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{item.label}</span>
+    </>
   )
 }
 
