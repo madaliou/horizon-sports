@@ -7,6 +7,16 @@ export type CarteDish = {
   image: string
 }
 
+export type MenuKind = "DISH" | "DRINK"
+
+export function quoteMenuItem(name: string): { name: string; price: number; kind: MenuKind } | null {
+  const dish = [...dishes, ...fastFood].find((item) => item.name === name)
+  if (dish) return { name: dish.name, price: dish.price, kind: "DISH" }
+  const drink = [...bbBeers, ...bbSoft, ...snbBeers, ...snbSoft, ...houseDrinks, ...liquors].find((item) => item.name === name)
+  if (!drink) return null
+  return { name: drink.name, price: drink.price, kind: "DRINK" }
+}
+
 export type CarteDrink = {
   name: string
   nameEn: string

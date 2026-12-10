@@ -2,27 +2,91 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useState } from "react"
 
-export function AdminNav({ items }: { items: { href: string; label: string; exact?: boolean }[] }) {
+export type AdminNavItem = {
+  href: string
+  label: string
+  exact?: boolean
+  children?: { href: string; label: string }[]
+}
+
+export function AdminNav({ items, onNavigate }: { items: AdminNavItem[]; onNavigate?: () => void }) {
   const pathname = usePathname()
+  const [opened, setOpened] = useState<Record<string, boolean>>({})
   return (
-    <nav className="flex flex-wrap gap-1 px-3 py-3 md:flex-col md:flex-nowrap" aria-label="Administration">
+    <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-5" aria-label="Administration">
       {items.map((item) => {
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
+        const childCurrent = item.children?.some((child) => pathname === child.href || pathname.startsWith(`${child.href}/`)) ?? false
+        const open = opened[item.href] ?? childCurrent
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={
-              active
-                ? "shrink-0 rounded-full bg-accent px-3 py-2 text-sm text-accent-foreground md:rounded-lg"
-                : "shrink-0 rounded-full px-3 py-2 text-sm text-ink hover:bg-background md:rounded-lg"
-            }
-          >
-            {item.label}
-          </Link>
+          <div key={item.href}>
+            {item.children?.length ? (
+              <div className={`flex items-center rounded-lg transition-colors duration-200 ${active ? "bg-white/[0.07]" : "hover:bg-white/[0.05]"}`}>
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={rowClass(active, true)}
+                >
+                  {item.label}
+                </Link>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-label={open ? `Replier ${item.label}` : `Déplier ${item.label}`}
+                  onClick={() => setOpened((current) => ({ ...current, [item.href]: !open }))}
+                  className={`mr-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-md transition-colors ${open ? "text-[#e4c56e]" : "text-[#f6edd0]/45 hover:text-[#e4c56e]"}`}
+                >
+                  <Chevron open={open} />
+                </button>
+              </div>
+            ) : (
+              <Link href={item.href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={rowClass(active)}>
+                {item.label}
+              </Link>
+            )}
+            {open && item.children?.length ? (
+              <div className="mt-0.5 ml-4 border-l border-[#c9a44a]/45">
+                {item.children.map((child) => {
+                  const current = pathname === child.href || pathname.startsWith(`${child.href}/`)
+                  return (
+                    <Link
+                      key={child.href}
+                      href={child.href}
+                      onClick={onNavigate}
+                      aria-current={current ? "page" : undefined}
+                      className={
+                        current
+                          ? "relative block py-1.5 pr-3 pl-3 text-sm text-[#f3e6b2] before:absolute before:top-1.5 before:bottom-1.5 before:-left-px before:w-0.5 before:rounded-full before:bg-[#c9a44a]"
+                          : "block py-1.5 pr-3 pl-3 text-sm text-[#f6edd0]/60 transition-colors hover:text-[#f6edd0]"
+                      }
+                    >
+                      {child.label}
+                    </Link>
+                  )
+                })}
+              </div>
+            ) : null}
+          </div>
         )
       })}
     </nav>
+  )
+}
+
+function rowClass(active: boolean, flush = false) {
+  const shape = flush ? "min-w-0 flex-1 rounded-lg px-3 py-2.5" : "rounded-lg px-3 py-2.5"
+  return active
+    ? `relative flex items-center text-sm text-[#f3e6b2] transition-colors duration-200 before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-full before:bg-[#c9a44a] ${flush ? "" : "bg-white/[0.07]"} ${shape}`
+    : `flex items-center text-sm text-[#f6edd0]/75 transition-colors duration-200 hover:text-[#f6edd0] ${flush ? "" : "hover:bg-white/[0.05]"} ${shape}`
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden className={`transition-transform duration-200 ${open ? "rotate-90" : ""}`}>
+      <path d="M5.5 3.5 9 7l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }
