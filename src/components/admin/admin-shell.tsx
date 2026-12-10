@@ -79,7 +79,7 @@ export function AdminShell({
             <aside inert={collapsed} className="sticky top-16 h-[calc(100svh-4rem)] w-64 border-r border-[#e4c56e]/25 bg-[#1e2a4a] text-[#f6edd0]">
               <div className="flex h-full w-64 flex-col">
                 <span className="block h-1 shrink-0 bg-[#c9a44a]" />
-                <AdminNav items={items} />
+                <AdminNav key={pathname} items={items} />
                 <StorefrontLink />
               </div>
             </aside>
@@ -105,7 +105,7 @@ export function AdminShell({
 
         {drawer ? (
           <div className="fixed inset-0 z-50 md:hidden print:hidden">
-            <button type="button" aria-label="Fermer le menu" className="absolute inset-0 bg-[#1c1915]/45" onClick={() => setDrawer(false)} />
+            <button type="button" aria-label="Fermer le menu" className="admin-veil absolute inset-0 bg-[#1c1915]/45" onClick={() => setDrawer(false)} />
             <aside className="admin-drawer relative flex h-full w-72 max-w-[85vw] flex-col bg-[#1e2a4a] text-[#f6edd0] shadow-2xl">
               <span className="block h-1 shrink-0 bg-[#c9a44a]" />
               <button
@@ -116,7 +116,7 @@ export function AdminShell({
               >
                 <Chevron pointing="left" />
               </button>
-              <AdminNav items={items} onNavigate={() => setDrawer(false)} />
+              <AdminNav key={pathname} items={items} onNavigate={() => setDrawer(false)} />
               <StorefrontLink />
             </aside>
           </div>
@@ -133,9 +133,9 @@ export function AdminShell({
 function StorefrontLink() {
   return (
     <div className="mt-auto px-3 pt-3 pb-4">
-      <Link href="/" className="flex items-center justify-between rounded-xl border border-[#e4c56e]/35 px-3 py-2.5 text-sm text-[#e4c56e] transition hover:bg-[#e4c56e]/10">
+      <Link href="/" className="group flex items-center justify-between rounded-xl border border-[#e4c56e]/35 px-3 py-2.5 text-sm text-[#e4c56e] transition duration-300 hover:bg-[#e4c56e]/10">
         Voir la vitrine
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden className="transition duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
           <path d="M4 10 10 4M5.5 4H10v4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </Link>

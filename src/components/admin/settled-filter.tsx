@@ -13,10 +13,12 @@ export function SettledFilter({
   period,
   value,
   path = "/admin/caisse",
+  className = "mt-4 flex flex-wrap items-center gap-2",
 }: {
   period: "jour" | "mois" | "annee"
   value: string
   path?: string
+  className?: string
 }) {
   const router = useRouter()
   const today = new Date()
@@ -39,7 +41,7 @@ export function SettledFilter({
   }
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2">
+    <div className={className}>
       <div className="flex rounded-full bg-[#fffdf8] p-1 ring-1 ring-[#1e2a4a]/10">
         {PERIODS.map((item) => (
           <button

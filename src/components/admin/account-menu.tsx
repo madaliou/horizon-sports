@@ -23,7 +23,7 @@ export function AccountMenu({ identity }: { identity: AccountIdentity }) {
         </span>
         <span className="sr-only">Compte de {name}</span>
       </summary>
-      <div className="absolute right-0 z-40 mt-2 w-72 overflow-hidden rounded-2xl bg-[#fffdf8] py-1 shadow-lg ring-1 ring-[#1e2a4a]/10">
+      <div className="admin-pop absolute right-0 z-40 mt-2 w-72 overflow-hidden rounded-2xl bg-[#fffdf8] py-1 shadow-lg ring-1 ring-[#1e2a4a]/10">
         <span className="block h-1 bg-[#c9a44a]" />
         <Link
           href="/admin/profil"

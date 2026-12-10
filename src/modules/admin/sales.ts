@@ -13,6 +13,7 @@ export type SalesLine = {
 export type SaleEntry = {
   id: string
   line: string
+  at: number
   when: string
   title: string
   note: string
@@ -81,7 +82,7 @@ export async function getSalesStats(period: SettledPeriod, value: string) {
   }
 
   const lines: SalesLine[] = []
-  const entries: Array<SaleEntry & { stamp: number }> = []
+  const entries: Array<Omit<SaleEntry, "at"> & { stamp: number }> = []
   const gymFacility = facilities.find((facility) => facility.code === "GYM")
   const gymId = "gym"
   let gym = 0
@@ -226,7 +227,13 @@ export async function getSalesStats(period: SettledPeriod, value: string) {
 
   const total = lines.reduce((sum, line) => sum + line.amount, 0)
   entries.sort((a, b) => b.stamp - a.stamp)
-  return { label: window.label, value: window.value, total, lines, entries: entries.map(({ stamp: _stamp, ...entry }) => entry) }
+  return {
+    label: window.label,
+    value: window.value,
+    total,
+    lines,
+    entries: entries.map(({ stamp, ...entry }) => ({ ...entry, at: stamp })),
+  }
 }
 
 function activityLabel(count: number, amount: number, word: string) {

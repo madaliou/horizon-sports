@@ -15,7 +15,7 @@ export function AdminNav({ items, onNavigate }: { items: AdminNavItem[]; onNavig
   const pathname = usePathname()
   const [opened, setOpened] = useState<Record<string, boolean>>({})
   return (
-    <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-5" aria-label="Administration">
+    <nav className="admin-nav flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-5" aria-label="Administration">
       {items.map((item) => {
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
         const childCurrent = item.children?.some((child) => pathname === child.href || pathname.startsWith(`${child.href}/`)) ?? false
@@ -48,7 +48,7 @@ export function AdminNav({ items, onNavigate }: { items: AdminNavItem[]; onNavig
               </Link>
             )}
             {open && item.children?.length ? (
-              <div className="mt-0.5 ml-4 border-l border-[#c9a44a]/45">
+              <div className="admin-fold mt-0.5 ml-4 border-l border-[#c9a44a]/45">
                 {item.children.map((child) => {
                   const current = pathname === child.href || pathname.startsWith(`${child.href}/`)
                   return (
