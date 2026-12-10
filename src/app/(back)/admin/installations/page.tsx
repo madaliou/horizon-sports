@@ -38,7 +38,7 @@ async function FacilityIndex() {
           <li key={facility.id}>
             <Link
               href={`/admin/installations/${facility.slug}`}
-              className="grid gap-2 rounded-2xl bg-surface px-5 py-4 ring-1 ring-ink/10 sm:grid-cols-[1fr_auto] sm:items-center"
+              className="grid gap-2 rounded-2xl border-l-4 border-[#c9a44a] bg-[#fffdf8] px-5 py-4 ring-1 ring-[#1e2a4a]/10 transition hover:ring-[#c9a44a] sm:grid-cols-[1fr_auto] sm:items-center"
             >
               <span>
                 <span className="block text-[11px] tracking-[0.16em] text-muted uppercase">{facility.category.name}</span>

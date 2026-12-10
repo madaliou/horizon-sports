@@ -1077,6 +1077,39 @@ model OrderItem {
   @@index([productId])
 }
 
+/// Commande passée depuis le menu public. La facture et le reçu restent à la caisse.
+model ServiceTicket {
+  id          String              @id @default(cuid())
+  reference   String              @unique @db.VarChar(16)
+  guestName   String              @db.VarChar(120)
+  tableLabel  String?             @db.VarChar(40)
+  note        String?             @db.VarChar(255)
+  status      ServiceTicketStatus @default(AWAITING_BAR)
+  totalAmount Int
+  hasFood     Boolean
+  createdAt   DateTime            @default(now())
+  acceptedAt  DateTime?
+  readyAt     DateTime?
+  paidAt      DateTime?
+  cancelledAt DateTime?
+  items       ServiceTicketItem[]
+
+  @@index([status, createdAt])
+}
+
+model ServiceTicketItem {
+  id         String          @id @default(cuid())
+  ticketId   String
+  name       String          @db.VarChar(180)
+  kind       ServiceItemKind
+  quantity   Int
+  unitAmount Int
+  lineAmount Int
+  ticket     ServiceTicket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+}
+
 model StockMovement {
   id            String            @id @default(cuid())
   productId     String
@@ -1532,6 +1565,19 @@ enum OrderStatus {
   SENT
   PAID
   CANCELLED
+}
+
+enum ServiceTicketStatus {
+  AWAITING_BAR
+  IN_KITCHEN
+  READY
+  PAID
+  CANCELLED
+}
+
+enum ServiceItemKind {
+  DISH
+  DRINK
 }
 
 enum TableStatus {

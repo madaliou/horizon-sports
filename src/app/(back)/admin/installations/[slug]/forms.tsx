@@ -65,7 +65,7 @@ export function FacilityForm({
       </label>
       {state && "error" in state ? <p className="text-sm text-accent">{state.error}</p> : null}
       {state && "ok" in state ? <p className="text-sm text-accent">Enregistré.</p> : null}
-      <button type="submit" disabled={pending} className="h-11 w-fit rounded-full bg-accent px-5 text-sm text-accent-foreground disabled:opacity-60">
+      <button type="submit" disabled={pending} className="h-11 w-fit cursor-pointer rounded-full bg-[#1e2a4a] px-5 text-sm text-[#f6edd0] disabled:opacity-60">
         Enregistrer
       </button>
     </form>
@@ -98,7 +98,7 @@ export function ScheduleForm({ facilityId, slug }: { facilityId: string; slug: s
         Ferme
         <input name="closesAt" type="time" required className={field} />
       </label>
-      <button type="submit" disabled={pending} className="h-11 rounded-full bg-accent px-4 text-sm text-accent-foreground disabled:opacity-60">
+      <button type="submit" disabled={pending} className="h-11 cursor-pointer rounded-full bg-[#1e2a4a] px-4 text-sm text-[#f6edd0] disabled:opacity-60">
         Ajouter
       </button>
       {state && "error" in state ? <p className="text-sm text-accent sm:col-span-4">{state.error}</p> : null}
@@ -124,7 +124,7 @@ export function PriceForm({ facilityId, slug }: { facilityId: string; slug: stri
         Montant en F CFA
         <input name="amount" required inputMode="numeric" min={0} step={1} className={field} />
       </label>
-      <button type="submit" disabled={pending} className="h-11 rounded-full bg-accent px-4 text-sm text-accent-foreground disabled:opacity-60">
+      <button type="submit" disabled={pending} className="h-11 cursor-pointer rounded-full bg-[#1e2a4a] px-4 text-sm text-[#f6edd0] disabled:opacity-60">
         Ajouter
       </button>
       {state && "error" in state ? <p className="text-sm text-accent sm:col-span-4">{state.error}</p> : null}

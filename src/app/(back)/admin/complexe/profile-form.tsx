@@ -72,7 +72,7 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
       <p className="text-sm text-muted">Le fuseau reste vide tant qu’il n’est pas choisi. Les réservations en dépendront.</p>
       {state && "error" in state ? <p className="text-sm text-accent">{state.error}</p> : null}
       {state && "ok" in state ? <p className="text-sm text-accent">Enregistré. La vitrine reprend ces informations.</p> : null}
-      <button type="submit" disabled={pending} className="h-11 w-fit rounded-full bg-accent px-5 text-sm text-accent-foreground disabled:opacity-60">
+      <button type="submit" disabled={pending} className="h-11 w-fit cursor-pointer rounded-full bg-[#1e2a4a] px-5 text-sm text-[#f6edd0] disabled:opacity-60">
         Enregistrer
       </button>
     </form>

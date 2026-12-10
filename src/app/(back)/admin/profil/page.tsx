@@ -24,9 +24,9 @@ async function Profile() {
   return (
     <>
       <AdminHeading title="Profil" lede="Compte utilisé pour cette session." />
-      <section className="flex max-w-xl items-center gap-4 rounded-2xl bg-surface p-5 ring-1 ring-ink/10">
+      <section className="flex max-w-xl items-center gap-4 rounded-2xl bg-[#fffdf8] p-5 ring-1 ring-[#1e2a4a]/10">
         <span
-          className="grid size-16 shrink-0 place-items-center rounded-full bg-accent text-xl text-accent-foreground"
+          className="grid size-16 shrink-0 place-items-center rounded-full bg-[#1e2a4a] text-xl text-[#f6edd0] ring-2 ring-[#c9a44a]"
           aria-hidden
         >
           {identity.initials}

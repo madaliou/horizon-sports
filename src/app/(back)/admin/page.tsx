@@ -3,22 +3,31 @@ import Link from "next/link"
 import { Suspense } from "react"
 
 import { AdminHeading } from "@/components/admin/admin-frame"
+import { SalesDesk } from "@/components/admin/sales-desk"
+import { SettledFilter } from "@/components/admin/settled-filter"
 import { getAdminOverview } from "@/modules/admin/overview"
+import { getSalesStats } from "@/modules/admin/sales"
+import type { SettledPeriod } from "@/modules/orders/service"
 
 export const metadata: Metadata = {
   title: "Administration",
 }
 
-export default function AdminHomePage() {
+type Search = Promise<{ periode?: string; date?: string; mois?: string; annee?: string }>
+
+export default function AdminHomePage({ searchParams }: { searchParams: Search }) {
   return (
     <Suspense fallback={<p className="text-sm text-muted">Chargement…</p>}>
-      <Dashboard />
+      <Dashboard searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function Dashboard() {
-  const overview = await getAdminOverview()
+async function Dashboard({ searchParams }: { searchParams: Search }) {
+  const query = await searchParams
+  const period: SettledPeriod = query.periode === "mois" || query.periode === "annee" ? query.periode : "jour"
+  const raw = period === "mois" ? query.mois || "" : period === "annee" ? query.annee || "" : query.date || ""
+  const [overview, sales] = await Promise.all([getAdminOverview(), getSalesStats(period, raw)])
   const figures = [
     { label: "Installations", value: overview.facilities },
     { label: "Clients", value: overview.customers },
@@ -28,13 +37,20 @@ async function Dashboard() {
     <>
       <AdminHeading
         title="Tableau de bord"
-        lede="Ce qui est en base aujourd’hui. Les modules de réservation, de caisse et de stock s’ajouteront ici."
+        lede={`Ventes de ${sales.label} : salle, terrains, piscine, restaurant et bar.`}
       />
-      <ul className="grid gap-4 sm:grid-cols-3">
+      <section>
+        <SettledFilter period={period} value={sales.value} path="/admin" />
+        <SalesDesk total={sales.total} lines={sales.lines} entries={sales.entries} />
+      </section>
+      <ul className="mt-10 grid gap-4 sm:grid-cols-3">
         {figures.map((figure) => (
-          <li key={figure.label} className="rounded-2xl bg-surface px-5 py-4 ring-1 ring-ink/10">
-            <p className="text-sm text-muted">{figure.label}</p>
-            <p className="mt-2 font-display text-4xl">{figure.value}</p>
+          <li key={figure.label} className="overflow-hidden rounded-2xl bg-[#fffdf8] ring-1 ring-[#1e2a4a]/10">
+            <span className="block h-1 bg-[#c9a44a]" />
+            <div className="px-5 py-4">
+              <p className="text-sm text-[#6b645c]">{figure.label}</p>
+              <p className="mt-2 font-display text-4xl text-[#1e2a4a]">{figure.value}</p>
+            </div>
           </li>
         ))}
       </ul>
