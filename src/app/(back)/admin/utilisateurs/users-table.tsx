@@ -27,6 +27,15 @@ const STATUS_STYLE = {
   SUSPENDED: "bg-[#f3dede] text-[#7a2323]",
 } as const
 
+const ROLE_BADGE_BASE = "inline-block max-w-full rounded-full px-2.5 py-0.5 text-xs leading-snug"
+const ROLE_BADGE: Record<string, string> = {
+  SUPER_ADMIN: "bg-[#1e2a4a] text-[#f3e6b2]",
+  ADMIN: "bg-[#dfe4f1] text-[#1e2a4a]",
+  MANAGER: "bg-[#f3e6b2]/70 text-[#5c4a14]",
+  CLIENT: "bg-[#ece7dc] text-[#6b645c]",
+}
+const ROLE_BADGE_DEFAULT = "bg-[#e9efe9] text-[#2f4a33]"
+
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" })
 
 // Adresse d'une vue : seules les valeurs qui diffèrent des valeurs par défaut figurent dans l'URL.
@@ -71,7 +80,6 @@ export function UsersTable({
   const [dialog, setDialog] = useState<Dialog>(null)
 
   const roleName = new Map(roles.map((role) => [role.code, role.name]))
-  const rolesLabel = (user: UserRow) => user.roles.map((code) => roleName.get(code) ?? code).join(", ")
 
   // « Client » et « Super administrateur » ne se choisissent que lorsqu'ils s'appliquent.
   function optionsFor(user: UserRow | null) {
@@ -155,7 +163,19 @@ export function UsersTable({
                     ) : null}
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">{user.phone ?? "—"}</td>
-                  <td className="px-4 py-3">{rolesLabel(user) || "—"}</td>
+                  <td className="min-w-[10.5rem] px-4 py-3">
+                    {user.roles.length > 0 ? (
+                      <span className="flex flex-wrap gap-1">
+                        {user.roles.map((code) => (
+                          <span key={code} className={`${ROLE_BADGE_BASE} ${ROLE_BADGE[code] ?? ROLE_BADGE_DEFAULT}`}>
+                            {roleName.get(code) ?? code}
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs ${STATUS_STYLE[user.status]}`}>
                       {STATUS_LABEL[user.status]}
