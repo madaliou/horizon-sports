@@ -1,10 +1,11 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useState, useTransition, type FormEvent } from "react"
 
 import { PasswordInput } from "@/components/auth/password-input"
 import { createUser, updateUser, type UserFormState } from "@/modules/users/actions"
 
+import { SessionLost } from "./session-lost"
 import type { RoleOption, UserRow } from "./users-table"
 
 const field = "h-11 rounded-lg border border-line bg-background px-3 text-sm"
@@ -24,21 +25,48 @@ export function UserForm({
   onCancel: () => void
 }) {
   const editing = user !== null
-  const [state, action, pending] = useActionState(async (previous: UserFormState, formData: FormData) => {
-    const result = await (editing ? updateUser : createUser)(previous, formData)
+  const [lost, setLost] = useState(false)
+  const [state, action, running] = useActionState(async (previous: UserFormState, formData: FormData) => {
+    setLost(false)
+    let result: UserFormState
+    try {
+      result = await (editing ? updateUser : createUser)(previous, formData)
+    } catch {
+      setLost(true)
+      return previous
+    }
     if (result && "ok" in result) onDone()
     return result
   }, null as UserFormState)
+  const [starting, startTransition] = useTransition()
+  const pending = running || starting
+
+  // Envoi manuel : React ne vide donc pas le formulaire après une erreur.
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    startTransition(() => action(data))
+  }
 
   // Après une erreur, on garde ce qui a été saisi (sauf les mots de passe).
   const values = state && "error" in state ? state.values : null
   const username = values?.username ?? user?.username ?? ""
   const phone = values?.phone ?? user?.phone ?? ""
-  const checked = new Set(values?.roles ?? user?.roles ?? [])
+  const initialRoles = values?.roles ?? user?.roles ?? []
+  const [picked, setPicked] = useState<string[]>(initialRoles.includes("SUPER_ADMIN") ? ["SUPER_ADMIN"] : initialRoles)
+  const superPicked = picked.includes("SUPER_ADMIN")
+
+  // Un super administrateur a tous les droits : choisir ce rôle écarte les autres.
+  function toggleRole(code: string, on: boolean) {
+    setPicked((current) => {
+      if (code === "SUPER_ADMIN") return on ? ["SUPER_ADMIN"] : []
+      return on ? [...current.filter((item) => item !== "SUPER_ADMIN"), code] : current.filter((item) => item !== code)
+    })
+  }
   const status = values?.status ?? (user?.status === "SUSPENDED" ? "SUSPENDED" : "ACTIVE")
 
   return (
-    <form action={action} className="mt-5 flex flex-col gap-4">
+    <form onSubmit={submit} className="mt-5 flex flex-col gap-4">
       {user ? <input type="hidden" name="id" value={user.id} /> : null}
       <label className={label}>
         Nom d’utilisateur
@@ -72,13 +100,24 @@ export function UserForm({
       <fieldset className="flex flex-col gap-2 text-sm" disabled={self}>
         <legend className="mb-1">Rôles</legend>
         <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-          {roles.map((role) => (
-            <label key={role.code} className="flex items-center gap-2">
-              <input type="checkbox" name="role" value={role.code} defaultChecked={checked.has(role.code)} />
-              {role.name}
-            </label>
-          ))}
+          {roles.map((role) => {
+            const covered = superPicked && role.code !== "SUPER_ADMIN"
+            return (
+              <label key={role.code} className={`flex items-center gap-2 ${covered ? "text-muted" : ""}`}>
+                <input
+                  type="checkbox"
+                  name="role"
+                  value={role.code}
+                  checked={picked.includes(role.code)}
+                  disabled={covered}
+                  onChange={(event) => toggleRole(role.code, event.target.checked)}
+                />
+                {role.name}
+              </label>
+            )
+          })}
         </div>
+        {superPicked && !self ? <p className="text-muted">Le super administrateur a tous les droits : aucun autre rôle à ajouter.</p> : null}
         {self ? <p className="text-muted">Vous ne pouvez pas modifier vos propres rôles.</p> : null}
       </fieldset>
 
@@ -124,6 +163,7 @@ export function UserForm({
           : "Le nom d’utilisateur sert à se connecter. Mot de passe : au moins 8 caractères. Transmettez-le par un canal sûr, il ne sera plus affichable."}
       </p>
 
+      {lost ? <SessionLost /> : null}
       {state && "error" in state ? (
         <p role="alert" className="text-sm font-medium text-[#9b2c2c]">
           {state.error}

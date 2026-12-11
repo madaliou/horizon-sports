@@ -54,10 +54,12 @@ function text(formData: FormData, name: string) {
 }
 
 function readValues(formData: FormData): Values {
+  const roles = formData.getAll("role").filter((value): value is string => typeof value === "string")
   return {
     username: text(formData, "username").trim().toLowerCase(),
     phone: text(formData, "phone").trim(),
-    roles: formData.getAll("role").filter((value): value is string => typeof value === "string"),
+    // Le super administrateur a déjà tous les droits : on ne garde que ce rôle.
+    roles: roles.includes("SUPER_ADMIN") ? ["SUPER_ADMIN"] : roles,
     status: text(formData, "status") || "ACTIVE",
   }
 }

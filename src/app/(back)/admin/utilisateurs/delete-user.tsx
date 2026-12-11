@@ -1,9 +1,10 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useState } from "react"
 
 import { deleteUser, type DeleteState } from "@/modules/users/actions"
 
+import { SessionLost } from "./session-lost"
 import type { UserRow } from "./users-table"
 
 export function DeleteUser({
@@ -15,8 +16,16 @@ export function DeleteUser({
   onDone: () => void
   onCancel: () => void
 }) {
+  const [lost, setLost] = useState(false)
   const [state, action, pending] = useActionState(async (previous: DeleteState, formData: FormData) => {
-    const result = await deleteUser(previous, formData)
+    setLost(false)
+    let result: DeleteState
+    try {
+      result = await deleteUser(previous, formData)
+    } catch {
+      setLost(true)
+      return previous
+    }
     if (result && "ok" in result) onDone()
     return result
   }, null as DeleteState)
@@ -29,6 +38,7 @@ export function DeleteUser({
         Supprimer <strong>{name}</strong> ? Il ne pourra plus se connecter et ses sessions seront fermées. Son historique
         (réservations, encaissements, journal) est conservé.
       </p>
+      {lost ? <SessionLost /> : null}
       {state && "error" in state ? (
         <p role="alert" className="text-sm font-medium text-[#9b2c2c]">
           {state.error}
