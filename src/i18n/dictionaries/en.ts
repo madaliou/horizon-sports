@@ -373,8 +373,6 @@ export const en: Dictionary = {
   auth: {
     loginTitle: "Sign in",
     loginLede: "Staff area.",
-    noAccount: "No account yet?",
-    createAccount: "Create an account",
     registerTitle: "Create an account",
     registerLede: "Accounts are for staff.",
     hasAccount: "Already registered?",

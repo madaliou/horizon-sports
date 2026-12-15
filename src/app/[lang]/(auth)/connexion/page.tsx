@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { Suspense } from "react"
 
 import { getDictionary, pageMetadata } from "@/i18n/server"
@@ -21,12 +20,6 @@ export default async function LoginPage() {
       <Suspense fallback={<p className="text-sm text-muted">{t.common.loading}</p>}>
         <LoginFields strings={t.form} accountPath={href("/compte")} />
       </Suspense>
-      <p className="text-sm text-muted">
-        {t.auth.noAccount}{" "}
-        <Link href={href("/inscription")} className="text-ink underline decoration-line underline-offset-4">
-          {t.auth.createAccount}
-        </Link>
-      </p>
     </main>
   )
 }

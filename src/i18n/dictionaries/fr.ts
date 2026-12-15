@@ -371,8 +371,6 @@ export const fr = {
   auth: {
     loginTitle: "Connexion",
     loginLede: "Espace du personnel.",
-    noAccount: "Pas encore de compte ?",
-    createAccount: "Créer un compte",
     registerTitle: "Créer un compte",
     registerLede: "Le compte est réservé au personnel.",
     hasAccount: "Déjà inscrit ?",
