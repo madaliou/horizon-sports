@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
 import { PlaceFrame } from "@/components/public/place-card"
+import { PoolLife } from "@/components/public/pool-life"
 import type { Locale } from "@/i18n/config"
 import { alternates, getDictionary } from "@/i18n/server"
 import { formatXof } from "@/lib/money"
@@ -51,26 +52,30 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
   const journeyHref =
     facility.code === "GYM" ? `${href("/")}?parcours=salle#reserver` : facility.code === "POOL" ? `${href("/")}?parcours=piscine#reserver` : null
 
+  const poolPage = facility.code === "POOL"
   return (
-    <article className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-5 py-16 md:py-24">
+    <article className={`mx-auto flex w-full flex-col gap-14 px-5 py-16 md:py-24 ${poolPage ? "max-w-[90rem] text-[#1e2a4a] md:px-8" : "max-w-6xl"}`}>
       <header className="grid gap-8 md:grid-cols-[1.2fr_0.8fr] md:items-end">
         <div className="flex flex-col gap-4">
-          <p className="text-sm tracking-[0.16em] text-muted uppercase">{facility.categoryName}</p>
+          {poolPage ? <span className="block h-1 w-14 bg-[#c9a44a]" /> : null}
+          <p className={`text-sm tracking-[0.16em] uppercase ${poolPage ? "text-[#1e2a4a]" : "text-muted"}`}>{facility.categoryName}</p>
           <h1 className="font-display text-5xl leading-none md:text-7xl">{facility.name}</h1>
-          <p className="max-w-xl text-lg leading-8 text-muted">{facility.description}</p>
+          <p className={`max-w-xl text-lg leading-8 ${poolPage ? "text-[#1e2a4a]" : "text-muted"}`}>{facility.description}</p>
         </div>
         <div className="flex flex-col items-start gap-3">
           {facility.status === "MAINTENANCE" ? <p className="text-sm">{f.maintenance}</p> : null}
           {facility.bookingMode === "EXCLUSIVE" && requested ? null : (
             <Link
-              href={journeyHref ?? (facility.bookingMode === "EXCLUSIVE" ? exclusiveHref : action.href)}
+              href={poolPage ? "#acces" : (journeyHref ?? (facility.bookingMode === "EXCLUSIVE" ? exclusiveHref : action.href))}
               className={
-                journeyHref || facility.bookingMode === "EXCLUSIVE"
-                  ? "rounded-full bg-[#1e2a4a] px-5 py-3 text-sm text-[#f6edd0]"
-                  : "rounded-full bg-accent px-5 py-3 text-sm text-accent-foreground"
+                poolPage
+                  ? "rounded-full bg-[#2c4060] px-5 py-3 text-sm text-[#fffdf8] transition hover:bg-[#c9a44a] hover:text-[#1e2a4a]"
+                  : journeyHref || facility.bookingMode === "EXCLUSIVE"
+                    ? "rounded-full bg-[#1e2a4a] px-5 py-3 text-sm text-[#f6edd0]"
+                    : "rounded-full bg-accent px-5 py-3 text-sm text-accent-foreground"
               }
             >
-              {journeyHref ? t.home.reserve : action.label}
+              {poolPage ? f.actions.access : journeyHref ? t.home.reserve : action.label}
             </Link>
           )}
           {requested ? (
@@ -104,13 +109,22 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
         </ul>
       ) : null}
 
-      <section className="grid gap-10 border-t border-line pt-10 md:grid-cols-2" aria-labelledby="infos">
+      {poolPage ? (
+        <PoolLife
+          offers={poolOffers}
+          copy={f.poolLife}
+          currency={t.common.currency}
+          journeyHref={(code) => `${href("/")}?parcours=piscine&formule=${code}#reserver`}
+        />
+      ) : null}
+
+      <section className={`grid gap-10 border-t border-line pt-10 ${poolPage ? "" : "md:grid-cols-2"}`} aria-labelledby="infos">
         <div className="flex flex-col gap-3">
           <h2 id="infos" className="font-display text-3xl">
             {f.hours}
           </h2>
           {facility.schedules.length === 0 ? (
-            <p className="text-muted">{f.hoursMissing}</p>
+            <p className={poolPage ? "text-base text-[#1e2a4a]" : "text-muted"}>{f.hoursMissing}</p>
           ) : (
             <ul>
               {facility.schedules.map((slot) => (
@@ -122,6 +136,7 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
             </ul>
           )}
         </div>
+        {poolPage ? null : (
         <div className="flex flex-col gap-3">
           <h2 className="font-display text-3xl">{f.prices}</h2>
           {facility.prices.length === 0 ? (
@@ -139,6 +154,7 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
             </ul>
           )}
         </div>
+        )}
       </section>
 
       {facility.capacity || facility.equipment.length > 0 || facility.usageConditions ? (
@@ -240,28 +256,6 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
               ))}
             </ul>
           )}
-        </section>
-      ) : null}
-
-      {facility.code === "POOL" ? (
-        <section id="acces" className="border-t border-line pt-10">
-          <h2 className="font-display text-3xl">{f.access}</h2>
-          <p className="mt-4 max-w-2xl leading-7 text-muted">{f.accessText}</p>
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {poolOffers.map((offer) => (
-              <li key={offer.code}>
-                <Link
-                  href={`${href("/")}?parcours=piscine&formule=${offer.code}#reserver`}
-                  className="flex h-full flex-col rounded-2xl border border-[#1e2a4a]/10 bg-[#f6f1e7] px-4 py-4 text-[#1e2a4a]"
-                >
-                  <span className="text-sm">{offer.name}</span>
-                  <span className="mt-3 font-display text-3xl leading-none tabular-nums">
-                    {formatXof(offer.amount)} <span className="font-sans text-sm">{t.common.currency}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </section>
       ) : null}
 
