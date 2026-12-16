@@ -28,6 +28,31 @@ body {
   font-family: var(--font-sans), sans-serif;
 }
 
+@layer base {
+  a,
+  summary,
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="radio"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="file"],
+  label:has([type="checkbox"]),
+  label:has([type="radio"]),
+  label:has([type="file"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  [aria-disabled="true"],
+  [role="radio"]:disabled {
+    cursor: not-allowed;
+  }
+}
+
 .font-display {
   font-weight: 500;
   letter-spacing: -0.02em;

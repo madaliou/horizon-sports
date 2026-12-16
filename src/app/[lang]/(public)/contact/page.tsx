@@ -27,7 +27,7 @@ async function ContactBody() {
   return (
     <PublicSection eyebrow={t.contact.eyebrow} title={t.contact.title}>
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-3xl bg-[#1e2a4a] px-6 py-8 text-[#f6edd0]">
+        <div className="rounded-3xl bg-[#2c4060] px-6 py-8 text-[#f6edd0]">
           {published ? (
             <address className="flex flex-col gap-2 text-lg not-italic leading-8">
               {lines.length > 0 ? <p>{lines.join(", ")}</p> : null}

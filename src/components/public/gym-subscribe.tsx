@@ -59,7 +59,7 @@ export function GymSubscribe({
   if (plans.length === 0) return null
 
   return (
-    <form id="souscrire" action={action} className="scroll-mt-28 rounded-[2rem] bg-[#1e2a4a] px-5 py-8 text-[#f6edd0] md:px-10 md:py-10">
+    <form id="souscrire" action={action} className="scroll-mt-28 rounded-[2rem] bg-[#2c4060] px-5 py-8 text-[#f6edd0] md:px-10 md:py-10">
       <p className="text-[11px] tracking-[0.22em] text-[#f3e6b2] uppercase">{labels.title}</p>
       <h2 className="mt-3 max-w-xl font-display text-4xl leading-tight tracking-tight md:text-5xl">{labels.lead}</h2>
       <fieldset className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

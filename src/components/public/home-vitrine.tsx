@@ -26,12 +26,9 @@ function placePhoto(path: string) {
   if (path.includes("basket")) return "/images/slide/basket.jpg"
   if (path.includes("salle-de-gym")) return "/images/slide/gym.jpg"
   if (path.includes("piscine")) return "/images/slide/piscine.jpg"
-  if (path.includes("bar") || path.endsWith("/menu")) return "/images/slide/bar.jpg"
+  if (path.includes("bar") || path.endsWith("/menu")) return "/images/slide/bar-restaurant-5.jpg"
   return "/images/slide/football.jpg"
 }
-
-const PITCH_TONE = ["bg-[#f6f0df]", "bg-[#e8eef7]", "bg-[#f6f0df]", "bg-[#e8eef7]"]
-const MODE_TONE = ["bg-[#f6f0df]", "bg-[#e8eef7]"]
 
 function journeyHref(href: Href, path: string) {
   const home = href("/")
@@ -75,7 +72,7 @@ export function HomeFrame({
     </section>
 
     {places.length > 0 ? (
-      <section className="mt-16 bg-[#e8eef7] py-16 text-[#1e2a4a] md:py-20" aria-labelledby="lieux">
+      <section className="mt-16 bg-[#f6f1e7] py-16 text-[#1e2a4a] md:py-20" aria-labelledby="lieux">
         <div className="mx-auto w-full max-w-[90rem] px-5 md:px-8">
           <span className="block h-1 w-14 bg-[#c9a44a]" />
           <h2 id="lieux" className="mt-4 font-display text-4xl tracking-tight">
@@ -87,17 +84,17 @@ export function HomeFrame({
       </section>
     ) : null}
 
-    <section className="bg-[#f3ead2] py-16 text-[#1e2a4a] md:py-20" aria-labelledby="tarifs-vitrine">
+    <section className="bg-[#2c4060] py-16 text-[#f6edd0] md:py-20" aria-labelledby="tarifs-vitrine">
       <div className="mx-auto w-full max-w-[90rem] px-5 md:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="block h-1 w-14 bg-[#1e2a4a]" />
-          <p className="mt-4 text-[11px] tracking-[0.22em] text-[#1e2a4a]/50 uppercase">{t.prices.modelsEyebrow}</p>
-          <h2 id="tarifs-vitrine" className="mt-2 font-display text-4xl tracking-tight">
+          <span className="block h-1 w-14 bg-[#c9a44a]" />
+          <p className="mt-4 text-[11px] tracking-[0.22em] text-[#fffdf8]/80 uppercase">{t.prices.modelsEyebrow}</p>
+          <h2 id="tarifs-vitrine" className="mt-2 font-display text-4xl tracking-tight text-[#fffdf8]">
             {t.prices.modelsTitle}
           </h2>
         </div>
-        <Link href={href("/tarifs")} className="text-sm underline-offset-4 hover:underline">
+        <Link href={href("/tarifs")} className="text-sm text-[#fffdf8] underline decoration-[#c9a44a] underline-offset-4 hover:text-[#f6edd0]">
           {t.nav.prices} →
         </Link>
       </div>
@@ -105,7 +102,7 @@ export function HomeFrame({
         {(pitches.length > 0
           ? pitches
           : [{ name: t.prices.modes[0].title, path: t.prices.modes[0].path, slug: "", lines: [] }]
-        ).map((pitch, index) => (
+        ).map((pitch) => (
           <li key={pitch.path}>
             <ModelCard
               href={pitches.length > 0 ? `${href("/")}?terrain=${pitch.slug}#reserver` : journeyHref(href, pitch.path)}
@@ -114,14 +111,13 @@ export function HomeFrame({
               lines={pitch.lines}
               empty={pitches.length > 0 ? t.prices.missing : undefined}
               action={t.home.reserve}
-              tone={PITCH_TONE[index % PITCH_TONE.length]}
               currency={t.common.currency}
             />
           </li>
         ))}
       </ul>
       <ul className="mt-4 grid gap-4 lg:grid-cols-2">
-        {t.prices.modes.slice(1).map((mode, index) => (
+        {t.prices.modes.slice(1).map((mode) => (
           <li key={mode.path}>
             <ModelCard
               href={journeyHref(href, mode.path)}
@@ -130,7 +126,6 @@ export function HomeFrame({
               lines={modes?.find((item) => item.path === mode.path)?.lines ?? []}
               empty={modes ? t.prices.missing : undefined}
               action={t.home.subscribe}
-              tone={MODE_TONE[index % MODE_TONE.length]}
               currency={t.common.currency}
             />
           </li>
@@ -151,7 +146,6 @@ function ModelCard({
   lines,
   empty,
   action,
-  tone,
   currency,
 }: {
   href: string
@@ -160,34 +154,34 @@ function ModelCard({
   lines: { label: string; amount: number }[]
   empty?: string
   action: string
-  tone: string
   currency: string
 }) {
   return (
     <Link
       href={href}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#1e2a4a]/10 bg-[#fffdf8] transition duration-300 hover:-translate-y-0.5"
+      className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#c9a44a]/30 bg-[#fffdf8] text-[#1e2a4a] transition duration-300 hover:-translate-y-1 hover:border-[#c9a44a] hover:shadow-[0_24px_48px_-28px_rgba(201,164,74,0.55)]"
     >
-      <span className={`block px-6 py-4 font-display text-2xl leading-tight tracking-tight md:text-3xl ${tone}`}>{title}</span>
+      <span className="block h-1 w-full bg-[#c9a44a]" />
+      <span className="block px-6 pt-5 font-display text-2xl leading-tight tracking-tight text-[#1e2a4a] md:text-3xl">{title}</span>
       <span className="flex flex-1 flex-col px-6 pt-1 pb-6">
-        <p className="pb-2 text-sm leading-6 text-[#5c6478]">{text}</p>
+        <p className="pb-2 text-base leading-6 text-[#1e2a4a]">{text}</p>
         <ul>
           {lines.length === 0 && empty ? (
-            <li className="border-t border-[#1e2a4a]/10 py-2.5 text-sm text-[#1e2a4a]/70">{empty}</li>
+            <li className="border-t border-[#1e2a4a]/10 py-2.5 text-base text-[#1e2a4a]">{empty}</li>
           ) : null}
           {lines.map((line) => (
-            <li key={line.label} className="flex items-baseline justify-between gap-4 border-t border-[#1e2a4a]/10 py-2.5 text-sm">
-              <span className="text-[#1e2a4a]/70">{line.label}</span>
-              <span className="font-display text-xl tracking-tight">
+            <li key={line.label} className="flex items-baseline justify-between gap-4 border-t border-[#1e2a4a]/10 py-2.5 text-base">
+              <span className="text-[#1e2a4a]">{line.label}</span>
+              <span className="font-display text-xl tracking-tight text-[#1e2a4a]">
                 {formatXof(line.amount)}
-                <span className="ml-1.5 font-sans text-xs font-normal text-[#1e2a4a]/45">{currency}</span>
+                <span className="ml-1.5 font-sans text-sm font-normal text-[#1e2a4a]">{currency}</span>
               </span>
             </li>
           ))}
         </ul>
-        <span className="mt-auto inline-flex items-center gap-2 pt-4 text-sm">
+        <span className="mt-auto inline-flex items-center gap-2 pt-4 text-base text-[#1e2a4a] underline decoration-[#c9a44a] underline-offset-4">
           {action}
-          <span aria-hidden className="transition group-hover:translate-x-1">→</span>
+          <span aria-hidden className="no-underline transition group-hover:translate-x-1">→</span>
         </span>
       </span>
     </Link>
@@ -268,9 +262,9 @@ export async function HomeLive({
       alt: pick(lang, "Salle de gym et ses haltères", "Gym and its dumbbells"),
     },
     {
-      src: "/images/slide/bar.jpg",
+      src: "/images/slide/bar-restaurant-5.jpg",
       name: pick(lang, "Bar-restaurant", "Bar-restaurant"),
-      alt: pick(lang, "Terrasse du bar-restaurant", "Bar-restaurant terrace"),
+      alt: pick(lang, "Salle du bar-restaurant", "Bar-restaurant dining room"),
     },
   ]
 
@@ -379,6 +373,8 @@ export async function HomeLive({
             payOffer: t.home.payOffer,
             confirmedOffer: t.home.confirmedOffer,
             unavailable: t.home.unavailable,
+            barTitle: t.home.cards.find((card) => card.path === "/menu")?.title ?? "",
+            barCue: t.home.cards.find((card) => card.path === "/menu")?.text ?? "",
           }}
         />
       }

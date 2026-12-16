@@ -369,8 +369,8 @@ export const fr = {
     back: "Retour au compte",
   },
   auth: {
-    loginTitle: "Connexion",
-    loginLede: "Espace du personnel.",
+    loginTitle: "Bienvenue",
+    loginLede: "Réservations, abonnements et espace du personnel — un seul accès.",
     noAccount: "Pas encore de compte ?",
     createAccount: "Créer un compte",
     registerTitle: "Créer un compte",
