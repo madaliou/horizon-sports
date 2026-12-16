@@ -3,6 +3,7 @@ import "server-only"
 import { bbBeers, bbSoft, houseDrinks, liquors, menuGroups, sideDishes, snbBeers, snbSoft, type CarteDish } from "@/content/carte"
 import { en } from "@/i18n/dictionaries/en"
 import { fr } from "@/i18n/dictionaries/fr"
+import { logger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
 const SEEDED = "menu.seeded"
@@ -30,8 +31,13 @@ function toDraftItems(items: CarteDish[]): DraftItem[] {
 }
 
 export async function ensureMenu() {
-  const ready = await prisma.setting.findUnique({ where: { key: SEEDED }, select: { key: true } })
-  if (ready) return
+  try {
+    const ready = await prisma.setting.findUnique({ where: { key: SEEDED }, select: { key: true } })
+    if (ready) return
+  } catch (error) {
+    logger.exception("menu.seed.failed", error)
+    return
+  }
   const families = menuGroups.map((group, sortOrder) => ({
     part: "RESTAURANT" as const,
     block: "FAMILY" as const,
@@ -41,10 +47,10 @@ export async function ensureMenu() {
     houseTitleEn: "",
     houseTextFr: "",
     houseTextEn: "",
-    titleFr: fr.menu[group.id],
-    titleEn: en.menu[group.id],
-    textFr: fr.menu[`${group.id}Text`],
-    textEn: en.menu[`${group.id}Text`],
+    titleFr: copy(group.id),
+    titleEn: copyEn(group.id),
+    textFr: copy(`${group.id}Text`),
+    textEn: copyEn(`${group.id}Text`),
     cover: group.cover,
     wide: false,
     heading: true,
@@ -61,10 +67,10 @@ export async function ensureMenu() {
     houseTitleEn: "",
     houseTextFr: "",
     houseTextEn: "",
-    titleFr: fr.menu.side,
-    titleEn: en.menu.side,
-    textFr: fr.menu.sideText,
-    textEn: en.menu.sideText,
+    titleFr: copy("side"),
+    titleEn: copyEn("side"),
+    textFr: copy("sideText"),
+    textEn: copyEn("sideText"),
     cover: "",
     wide: false,
     heading: true,
@@ -84,12 +90,12 @@ export async function ensureMenu() {
     block: "DRINKS" as const,
     code: group.code,
     house: group.house,
-    houseTitleFr: fr.menu[group.card],
-    houseTitleEn: en.menu[group.card],
-    houseTextFr: fr.menu[`${group.card}Text`],
-    houseTextEn: en.menu[`${group.card}Text`],
-    titleFr: fr.menu[group.title],
-    titleEn: en.menu[group.title],
+    houseTitleFr: copy(group.card),
+    houseTitleEn: copyEn(group.card),
+    houseTextFr: copy(`${group.card}Text`),
+    houseTextEn: copyEn(`${group.card}Text`),
+    titleFr: copy(group.title),
+    titleEn: copyEn(group.title),
     textFr: "",
     textEn: "",
     cover: "",
@@ -101,24 +107,34 @@ export async function ensureMenu() {
   }))
 
   try {
-    await prisma.$transaction(async (tx) => {
-      const again = await tx.setting.findUnique({ where: { key: SEEDED }, select: { key: true } })
-      if (again) return
-      for (const section of [...families, sides, ...bars]) {
-        const { items, ...data } = section
-        await tx.menuSection.create({ data: { ...data, items: { create: items } } })
-      }
-      await tx.setting.create({
-        data: {
-          key: SEEDED,
-          value: true,
-          description: "La carte du menu a été copiée une fois depuis le catalogue d’origine.",
-        },
+    for (const section of [...families, sides, ...bars]) {
+      const { items, ...data } = section
+      await prisma.menuSection.upsert({
+        where: { code: data.code },
+        create: { ...data, items: { create: items } },
+        update: {},
       })
+    }
+    await prisma.setting.upsert({
+      where: { key: SEEDED },
+      create: {
+        key: SEEDED,
+        value: true,
+        description: "La carte du menu a été copiée une fois depuis le catalogue d’origine.",
+      },
+      update: {},
     })
   } catch (error) {
-    const seeded = await prisma.setting.findUnique({ where: { key: SEEDED }, select: { key: true } })
-    if (seeded) return
-    throw error
+    logger.exception("menu.seed.failed", error)
   }
+}
+
+function copy(key: string) {
+  const value = (fr.menu as Record<string, unknown>)[key]
+  return typeof value === "string" ? value : ""
+}
+
+function copyEn(key: string) {
+  const value = (en.menu as Record<string, unknown>)[key]
+  return typeof value === "string" ? value : ""
 }

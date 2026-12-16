@@ -2,6 +2,7 @@ import "server-only"
 
 import { connection } from "next/server"
 
+import { logger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
 import { ensureMenu } from "./seed"
@@ -23,11 +24,8 @@ function toMenuLine(item: { nameFr: string; nameEn: string; detailFr: string; de
 
 export async function getPublishedMenu(): Promise<PublishedMenu> {
   await connection()
-  await ensureMenu()
-  const sections = await prisma.menuSection.findMany({
-    orderBy: [sectionOrder, { code: "asc" }],
-    include: { items: { orderBy: itemOrder } },
-  })
+  const sections = await loadSections()
+  if (!sections) return { families: [], sides: null, houses: [] }
   const families = sections
     .filter((section) => section.block === "FAMILY")
     .map((section) => ({
@@ -82,12 +80,8 @@ export async function getPublishedMenu(): Promise<PublishedMenu> {
 
 export async function getAdminMenu(part: "RESTAURANT" | "BAR"): Promise<AdminMenuSection[]> {
   await connection()
-  await ensureMenu()
-  const sections = await prisma.menuSection.findMany({
-    where: { part },
-    orderBy: [{ block: "asc" }, sectionOrder],
-    include: { items: { orderBy: itemOrder } },
-  })
+  const sections = await loadSections(part)
+  if (!sections) return []
   return sections.map((section) => ({
     id: section.id,
     part: section.part,
@@ -117,13 +111,32 @@ export async function getAdminMenu(part: "RESTAURANT" | "BAR"): Promise<AdminMen
   }))
 }
 
+async function loadSections(part?: "RESTAURANT" | "BAR") {
+  try {
+    await ensureMenu()
+    return await prisma.menuSection.findMany({
+      where: part ? { part } : undefined,
+      orderBy: part ? [{ block: "asc" }, sectionOrder] : [sectionOrder, { code: "asc" }],
+      include: { items: { orderBy: itemOrder } },
+    })
+  } catch (error) {
+    logger.exception("menu.load.failed", error)
+    return null
+  }
+}
+
 export async function quoteMenuItem(name: string): Promise<{ name: string; price: number; kind: "DISH" | "DRINK" } | null> {
-  await ensureMenu()
-  const item = await prisma.menuItem.findFirst({
-    where: { nameFr: name },
-    orderBy: { sortOrder: "asc" },
-    select: { nameFr: true, price: true, section: { select: { block: true } } },
-  })
-  if (!item) return null
-  return { name: item.nameFr, price: item.price, kind: item.section.block === "DRINKS" ? "DRINK" : "DISH" }
+  try {
+    await ensureMenu()
+    const item = await prisma.menuItem.findFirst({
+      where: { nameFr: name },
+      orderBy: { sortOrder: "asc" },
+      select: { nameFr: true, price: true, section: { select: { block: true } } },
+    })
+    if (!item) return null
+    return { name: item.nameFr, price: item.price, kind: item.section.block === "DRINKS" ? "DRINK" : "DISH" }
+  } catch (error) {
+    logger.exception("menu.quote.failed", error)
+    return null
+  }
 }
