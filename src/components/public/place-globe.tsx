@@ -18,18 +18,25 @@ export function PlaceGlobe({
   return (
     <div className={`place-globe ${className}`}>
       <style href="place-globe">{GLOBE_CSS}</style>
-      <ul className={`grid gap-4 ${grid}`}>
+      <ul className={`grid gap-5 pt-6 pr-3 ${grid}`}>
         {cards.map((card) => (
           <li key={card.href}>
-            <Link href={card.href} className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#1e2a4a]/10 bg-[#fffdf8] text-[#1e2a4a]">
+            <Link href={card.href} className="group relative flex h-full min-h-[17rem] flex-col overflow-visible rounded-2xl border border-[#1e2a4a]/20 text-[#f6edd0] md:min-h-[20rem]">
+              <span className="absolute inset-0 overflow-hidden rounded-2xl">
               {card.image ? (
-                <img src={card.image} alt="" className="h-36 w-full object-cover md:h-40" />
-              ) : null}
-              <span className="flex flex-1 flex-col px-6 py-7">
-              <Icon name={card.icon} disc="bg-[#1e2a4a] text-[#f3e6b2]" />
-              <span className="mt-5 font-display text-3xl tracking-tight">{card.title}</span>
-              <span className="mt-2 max-w-sm text-sm leading-6 text-[#1e2a4a]/60">{card.text}</span>
-              <span className="mt-auto inline-flex items-center gap-2 pt-6 text-sm">
+                <img src={card.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+              ) : (
+                <span className="absolute inset-0 bg-[#1e2a4a]" />
+              )}
+              <span className="absolute inset-x-0 bottom-0 h-[38%] bg-gradient-to-t from-[#1e2a4a]/70 to-transparent" />
+              </span>
+              <span className="place-badge pointer-events-none">
+                <Icon name={card.icon} disc="bg-[#c9a44a] text-[#1e2a4a] shadow-[0_8px_18px_-6px_rgba(30,42,74,0.45)]" />
+              </span>
+              <span className="relative mt-auto flex flex-col px-5 pt-8 pb-6 md:px-6">
+              <span className="font-display text-2xl tracking-tight [text-shadow:0_1px_10px_rgb(30_42_74)] md:text-3xl">{card.title}</span>
+              <span className="mt-2 max-w-sm text-sm leading-6 text-[#f6edd0]/90 [text-shadow:0_1px_8px_rgb(30_42_74)]">{card.text}</span>
+              <span className="mt-auto inline-flex items-center gap-2 pt-5 text-sm text-[#e4c56e]">
                 {see}
                 <span aria-hidden className="transition group-hover:translate-x-1">
                   →
@@ -58,6 +65,16 @@ const GLOBE_CSS = `
 .pitch-globe li:nth-child(3):hover, .pitch-globe li:nth-child(3):focus-within,
 .pitch-globe li:nth-child(4):hover, .pitch-globe li:nth-child(4):focus-within { transform: none !important; }
 .place-globe ul, .pitch-globe ul { transform: none !important; }
+.place-globe { overflow: visible; }
+.place-globe ul, .pitch-globe ul { overflow: visible; }
+.place-globe li { overflow: visible; }
+.place-globe .place-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  transform: translate(42%, -42%);
+}
 .place-globe a, .pitch-globe a { transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out; }
 .place-globe li:hover a, .place-globe li:focus-within a,
 .pitch-globe li:hover a, .pitch-globe li:focus-within a {

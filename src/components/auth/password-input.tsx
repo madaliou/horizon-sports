@@ -16,7 +16,7 @@ export function PasswordInput({ showLabel = "Afficher", hideLabel = "Masquer", c
       <button
         type="button"
         onClick={() => setVisible((current) => !current)}
-        className="absolute inset-y-0 right-0 flex cursor-pointer items-center rounded-r-xl px-3 text-sm text-muted underline decoration-line underline-offset-4 hover:text-ink"
+        className="absolute inset-y-0 right-0 flex cursor-pointer items-center rounded-r-2xl px-3 text-sm text-[#2c4060]/55 underline decoration-[#c9a44a] underline-offset-4 hover:text-[#2c4060]"
       >
         {visible ? hideLabel : showLabel}
       </button>

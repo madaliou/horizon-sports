@@ -1,10 +1,12 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import Link from "next/link"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
+import { cancelClass, fieldClass, primaryClass, SiteDialog } from "@/components/site-dialog"
 import { formatXof } from "@/lib/money"
-import { Icon } from "./facility-icons"
+import { Icon, markFor } from "./facility-icons"
 import { confirmPitch } from "@/modules/bookings/confirm"
 import { confirmOffer } from "@/modules/bookings/confirm-offer"
 import { BOOKING_HORIZON_DAYS, SLOT_MINUTES } from "@/modules/bookings/slots"
@@ -88,6 +90,8 @@ export function QuickBook({
     payOffer: string
     confirmedOffer: string
     unavailable: string
+    barTitle: string
+    barCue: string
   }
 }) {
   const router = useRouter()
@@ -105,6 +109,10 @@ export function QuickBook({
   const [reference, setReference] = useState<string | null>(null)
   const [extra, setExtra] = useState<{ path: string; start: string; end: string }[]>([])
   const [draft, setDraft] = useState<PitchDraft | OfferDraft | null>(null)
+  const [opened, setOpened] = useState(anchor || initialMode !== "pitch")
+  const [pitchChosen, setPitchChosen] = useState(anchor && initialMode === "pitch")
+  const [motion, setMotion] = useState<"forward" | "back">("forward")
+  const [seenRank, setSeenRank] = useState(0)
   const intl = locale === "en" ? "en-GB" : "fr-FR"
   const reloadHandled = useRef(false)
   const awaitingCleanUrl = useRef(false)
@@ -123,6 +131,8 @@ export function QuickBook({
       setDayIso(null)
       setHour(null)
       setError("")
+      setOpened(false)
+      setPitchChosen(false)
     }
     window.addEventListener("horizon:reset-booking", reset)
     return () => window.removeEventListener("horizon:reset-booking", reset)
@@ -137,6 +147,8 @@ export function QuickBook({
       setPitch(0)
       setDayIso(null)
       setHour(null)
+      setOpened(false)
+      setPitchChosen(false)
       const url = new URL(window.location.href)
       const dirty = ["parcours", "formule", "terrain"].some((key) => url.searchParams.has(key)) || url.hash.length > 0
       if (dirty) {
@@ -155,6 +167,8 @@ export function QuickBook({
     }
     setMode(initialMode)
     setOfferCode(initialMode === "pitch" ? null : initialCode)
+    setOpened(anchor || initialMode !== "pitch")
+    setPitchChosen(anchor && initialMode === "pitch")
     if (initialMode === "pitch") setPitch(initialPitch)
     if (!anchor) return
     document.getElementById("reserver")?.scrollIntoView({ behavior: "smooth", block: "start" })
@@ -180,11 +194,30 @@ export function QuickBook({
   }
 
   function chooseDay(next: Date) {
-    const iso = isoDay(next)
-    setDayIso(iso)
+    setDayIso(isoDay(next))
+    setHour(null)
     setError("")
-    const stillOpen = openHours(next)
-    if (hour !== null && (!stillOpen.includes(hour) || (chosen && overlaps(chosen.path, atMinutes(next, hour), atMinutes(next, hour + 90))))) {
+  }
+
+  function jump(index: number) {
+    setError("")
+    if (index === 0) {
+      setOpened(false)
+      setPitchChosen(false)
+      setOfferCode(null)
+      setDayIso(null)
+      setHour(null)
+      return
+    }
+    if (mode !== "pitch") return
+    if (index === 1) {
+      setPitchChosen(false)
+      setDayIso(null)
+      setHour(null)
+    } else if (index === 2) {
+      setDayIso(null)
+      setHour(null)
+    } else if (index === 3) {
       setHour(null)
     }
   }
@@ -252,6 +285,34 @@ export function QuickBook({
 
   const reservedCount = day && chosen ? hours.filter((item) => overlaps(chosen.path, atMinutes(day, item), atMinutes(day, item + 90))).length : 0
   const freeCount = hours.length - reservedCount
+  const stage = !opened
+    ? "gate"
+    : mode === "pitch"
+      ? !pitchChosen
+        ? "pitches"
+        : !dayIso
+          ? "calendar"
+          : hour === null
+            ? "slots"
+            : "commit"
+      : mode === "gym"
+        ? "offers-gym"
+        : "offers-pool"
+  const rank = stage === "gate" ? 0 : stage === "pitches" || stage.startsWith("offers") ? 1 : stage === "calendar" ? 2 : stage === "slots" ? 3 : 4
+  if (rank !== seenRank) {
+    setSeenRank(rank)
+    setMotion(rank < seenRank ? "back" : "forward")
+  }
+  const glide = motion === "back" ? "screen-back" : "screen-forward"
+  const steps =
+    mode === "pitch"
+      ? [labels.journey, labels.pitch, labels.date, labels.time, labels.reserve]
+      : [labels.journey, mode === "gym" ? labels.journeyGym : labels.journeyPool]
+  const journeys = [
+    ["pitch", labels.pitches, labels.journeyPitch, "/images/slide/football.jpg", "center 42%"],
+    ["gym", labels.gymShort, labels.journeyGym, "/images/slide/gym.jpg", "82% 36%"],
+    ["pool", labels.poolShort, labels.journeyPool, "/images/slide/piscine.jpg", "58% 55%"],
+  ] as const
 
   return (
     <>
@@ -263,88 +324,140 @@ export function QuickBook({
         submit()
       }}
     >
-      <div className="rounded-2xl border border-[#1e2a4a]/10 bg-[#f6f1e7] px-4 py-4 shadow-[0_20px_40px_-24px_rgba(20,17,14,0.45)] md:px-5 md:py-5">
-        <div className="mb-4 flex flex-col items-center text-center md:mb-5">
-          <span className="block h-1 w-14 bg-[#c9a44a]" />
-          <h2 className="mt-3 font-display text-2xl tracking-tight text-[#1e2a4a] md:text-3xl">{labels.section}</h2>
-        </div>
+      <div data-mode={opened ? mode : "gate"} className="book-stage relative overflow-hidden rounded-[2rem] px-4 py-5 text-[#f6edd0] shadow-[0_28px_64px_-40px_rgba(28,36,56,0.55)] md:px-8 md:py-6">
+        <span className="book-stars" aria-hidden />
+        <span key={stage} className="gold-draw relative z-10 block h-1 w-24 bg-[#c9a44a]" />
+        <div className="relative z-10">
+        <p className="mt-3 text-[11px] tracking-[0.22em] text-[#f6edd0]/70 uppercase">{labels.quick}</p>
+        <h2 className="mt-1.5 max-w-3xl font-display text-3xl tracking-tight md:text-4xl">{labels.section}</h2>
         <style href="journey-globe">{JOURNEY_GLOBE}</style>
-        <div className="journey-globe grid grid-cols-3 gap-2 md:gap-3" role="radiogroup" aria-label={labels.journey}>
-          {(
-            [
-              ["pitch", labels.pitches, labels.journeyPitch, "football"],
-              ["gym", labels.gymShort, labels.journeyGym, "gym"],
-              ["pool", labels.poolShort, labels.journeyPool, "pool"],
-            ] as const
-          ).map(([value, label, cue, icon]) => {
-            const selected = mode === value
-            return (
+        {rank > 0 ? <Rail steps={steps} current={rank} onJump={jump} label={labels.journey} /> : null}
+        <div className="stage-viewport relative mt-2">
+        {stage === "gate" ? (
+        <div key="gate" className={`${glide} gate globe-scene`}>
+          <span className="orbit-belt" aria-hidden />
+          <div className="planet-wrap" aria-hidden>
+            <span className="orbit-ring orbit-ring-a" />
+            <span className="orbit-ring orbit-ring-b" />
+            <span className="planet">
+              <span className="equator" />
+              <span className="meridian" />
+              <span className="meridian-tilt">
+                <span className="meridian meridian-slow" />
+              </span>
+            </span>
+          </div>
+          <div className="globe-orbit">
+          <div className="contents" role="radiogroup" aria-label={labels.journey}>
+          {journeys.map(([value, label, cue, photo, focus], index) => (
               <button
                 key={value}
                 type="button"
                 role="radio"
-                aria-checked={selected}
+                aria-checked={false}
                 onClick={() => {
                   setMode(value)
+                  setOpened(true)
+                  setPitchChosen(false)
                   setOfferCode(null)
+                  setDayIso(null)
+                  setHour(null)
                   setError("")
                 }}
-                className={`flex h-full min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-4 text-center md:min-h-40 md:gap-3 md:py-5 ${
-                  selected
-                    ? "border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0] shadow-[0_16px_30px_-20px_rgba(30,42,74,0.8)]"
-                    : "border-[#1e2a4a]/10 bg-white text-[#1e2a4a] hover:border-[#c9a44a]"
-                }`}
+                className={`globe-btn globe-pos-${index + 1}`}
               >
-                <Icon name={icon} compact disc={selected ? "bg-[#e4c56e] text-[#1e2a4a]" : "bg-[#f3ead2] text-[#1e2a4a]"} />
-                <span className="font-display text-lg leading-tight tracking-tight md:text-2xl">{label}</span>
-                <span className={`text-[11px] leading-4 tracking-wide md:text-xs ${selected ? "text-[#e4c56e]" : "text-[#5c6478]"}`}>{cue}</span>
+                <span className="globe-hold">
+                  <span className="globe-spin" aria-hidden />
+                  <img src={photo} alt="" className="globe-photo" style={{ objectPosition: focus }} />
+                </span>
+                <span className="globe-copy">
+                  <span className="globe-name">{label}</span>
+                  <span className="globe-cue">{cue}</span>
+                </span>
               </button>
-            )
-          })}
-        </div>
-
-        {mode === "pitch" ? (
-        <div className="mt-5">
-        <Field label={labels.pitch}>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={labels.pitch}>
-            {pitches.map((item, index) => (
-              <button
-                key={item.path}
-                type="button"
-                role="radio"
-                aria-checked={index === pitch}
-                onClick={() => {
-                  setPitch(index)
-                  setError("")
-                  if (hour !== null && day && overlaps(item.path, atMinutes(day, hour), atMinutes(day, hour + 90))) setHour(null)
-                }}
-                className={chip(index === pitch)}
-              >
-                {item.name}
-              </button>
-            ))}
+          ))}
           </div>
-        </Field>
+          <Link href={locale === "en" ? "/en/menu" : "/menu"} className="globe-btn globe-pos-4">
+            <span className="globe-hold">
+              <span className="globe-spin" aria-hidden />
+              <img src="/images/slide/bar-restaurant-5.jpg" alt="" className="globe-photo" style={{ objectPosition: "18% 48%" }} />
+            </span>
+            <span className="globe-copy">
+              <span className="globe-name">{labels.barTitle}</span>
+              <span className="globe-cue">{labels.barCue}</span>
+            </span>
+          </Link>
+          </div>
         </div>
-        ) : (
-          <OfferChoices
-            offers={mode === "gym" ? offers.gym : offers.pool}
-            groups={mode === "gym"}
-            selected={offerCode}
-            currency={currency}
-            labels={labels}
-            onSelect={(code) => {
-              setOfferCode(code)
-              setError("")
-            }}
-          />
-        )}
+        ) : null}
 
-        {mode === "pitch" && now && cursor && horizon ? (
-          <div className="mt-5 grid items-start gap-4 border-t border-[#1e2a4a]/10 pt-5 md:grid-cols-[17.5rem_minmax(0,1fr)]">
+        {stage === "pitches" ? (
+          <div key="pitches" className={`${glide} flex min-h-[30rem] flex-col justify-center`}>
+            <p className="text-[11px] tracking-[0.18em] text-[#f6edd0]/70 uppercase">{labels.pitch}</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={labels.pitch}>
+              {pitches.map((item, index) => (
+                <button
+                  key={item.path}
+                  type="button"
+                  role="radio"
+                  aria-checked={false}
+                  onClick={() => {
+                    setPitch(index)
+                    setPitchChosen(true)
+                    setDayIso(null)
+                    setHour(null)
+                    setError("")
+                  }}
+                  className="pitch-card slot-pop"
+                  style={{ animationDelay: `${index * 80}ms` }}
+                >
+                  <span className="globe-hold globe-hold-sm">
+                    <span className="globe-spin" aria-hidden />
+                    <span className="relative z-10">
+                      <Icon name={markFor(item.path)} compact disc="bg-[#f6edd0] text-[#2c4060]" />
+                    </span>
+                  </span>
+                  <span className="min-w-0 text-left">
+                    <span className="block font-display text-2xl leading-tight tracking-tight">{item.name}</span>
+                    <span className="mt-1 block text-sm text-[#f6edd0]/70 tabular-nums">
+                      {item.price !== null ? `${formatXof(item.price)} ${currency}` : labels.priceFollows}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {stage.startsWith("offers") ? (
+          <div key={stage} className={`${glide} flex min-h-[30rem] flex-col justify-center`}>
+            <OfferChoices
+              offers={mode === "gym" ? offers.gym : offers.pool}
+              groups={mode === "gym"}
+              selected={offerCode}
+              currency={currency}
+              labels={labels}
+              onSelect={(code) => {
+                setOfferCode(code)
+                setError("")
+              }}
+            />
+            {offerCode ? (
+              <div className="commit-dock mt-8 text-center">
+                <button type="submit" className="sheen-btn inline-flex h-14 w-full max-w-xs items-center justify-center rounded-full bg-[#c9a44a] px-6 font-display text-xl text-[#1e2a4a]">
+                  {labels.subscribe}
+                </button>
+                <p className="mx-auto mt-3 max-w-md text-[13px] leading-5 text-[#f6edd0]/70">{labels.note}</p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {stage === "calendar" && now && cursor && horizon ? (
+          <div key="calendar" className={`${glide} mx-auto flex min-h-[30rem] w-full max-w-md flex-col justify-center`}>
             <div>
               <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="font-display text-xl tracking-tight text-[#1e2a4a] capitalize">{monthTitle(cursor.year, cursor.month, intl)}</p>
+                <p className="font-display text-3xl tracking-tight text-[#f6edd0] capitalize">{monthTitle(cursor.year, cursor.month, intl)}</p>
                 <div className="flex gap-1">
                   <button
                     type="button"
@@ -368,7 +481,7 @@ export function QuickBook({
               </div>
               <div className="grid grid-cols-7 text-center">
                 {(locale === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["L", "M", "M", "J", "V", "S", "D"]).map((name, index) => (
-                  <span key={index} className="pb-2 text-[10px] tracking-[0.14em] text-[#1e2a4a]/40">
+                  <span key={index} className="pb-2 text-[10px] tracking-[0.14em] text-[#f6edd0]/45">
                     {name}
                   </span>
                 ))}
@@ -390,13 +503,13 @@ export function QuickBook({
                       aria-pressed={selected}
                       aria-label={fullDate(item, intl)}
                       onClick={() => chooseDay(item)}
-                      className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition ${
+                      className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full text-base transition ${
                         selected
-                          ? "cursor-pointer bg-[#1e2a4a] text-[#f6edd0]"
+                          ? "cursor-pointer bg-[#f6edd0] text-[#2c4060]"
                           : disabled
-                            ? "cursor-not-allowed text-[#1e2a4a]/25"
-                            : "cursor-pointer text-[#1e2a4a] hover:bg-white"
-                      } ${today && !selected ? "shadow-[inset_0_0_0_1.5px_#c9a44a]" : ""}`}
+                            ? "cursor-not-allowed text-[#f6edd0]/25"
+                            : "cursor-pointer text-[#f6edd0] hover:bg-white/10"
+                      } ${today && !selected ? "shadow-[inset_0_0_0_1.5px_rgba(246,237,208,0.55)]" : ""}`}
                     >
                       {item.getDate()}
                     </button>
@@ -404,100 +517,93 @@ export function QuickBook({
                 })}
               </div>
             </div>
-
-            <div className="min-h-64 rounded-2xl bg-white px-4 py-4 shadow-[inset_0_0_0_1px_rgba(30,42,74,0.08)] md:px-5">
-              {day ? (
-                <>
-                  <p className="text-[11px] tracking-[0.16em] text-[#1e2a4a]/45 uppercase">{labels.slotLength}</p>
-                  <p className="font-display mt-1 text-[1.65rem] leading-tight tracking-tight text-[#1e2a4a] capitalize">{fullDate(day, intl)}</p>
-                  {hours.length === 0 ? (
-                    <p className="mt-3 text-sm leading-6 text-[#1e2a4a]/60">{labels.noSlots}</p>
-                  ) : (
-                    <>
-                      <p className="mt-2 text-sm text-[#1e2a4a]/60">
-                        {freeCount} {freeCount > 1 ? labels.manyFree : labels.oneFree}
-                        {reservedCount > 0 ? ` · ${reservedCount} ${reservedCount > 1 ? labels.manyReserved : labels.oneReserved}` : ""}
-                      </p>
-                      <div className="mt-4 grid grid-cols-3 gap-2" role="radiogroup" aria-label={labels.time}>
-                        {hours.map((item) => {
-                          const reserved = chosen ? overlaps(chosen.path, atMinutes(day, item), atMinutes(day, item + 90)) : false
-                          const selected = hour === item
-                          return (
-                            <button
-                              key={item}
-                              type="button"
-                              role="radio"
-                              aria-checked={selected}
-                              disabled={reserved}
-                              onClick={() => {
-                                setHour(item)
-                                setError("")
-                              }}
-                              className={`flex flex-col items-start gap-1 rounded-xl border px-2.5 py-2 text-left ${
-                                reserved
-                                  ? "cursor-not-allowed border-transparent bg-[#e8eef7] text-[#1e2a4a]/40"
-                                  : selected
-                                    ? "cursor-pointer border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0]"
-                                    : "cursor-pointer border-[#1e2a4a]/10 bg-[#f6f1e7]/60 text-[#1e2a4a] hover:border-[#c9a44a]"
-                              }`}
-                            >
-                              <span className="text-[13px] leading-none tabular-nums">
-                                {clockFromMinutes(item)} – {clockFromMinutes(item + 90)}
-                              </span>
-                              <span className="text-[10px] tracking-[0.14em] uppercase">{reserved ? labels.reserved : labels.free}</span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </>
-                  )}
-                </>
-              ) : (
-                <div className="flex h-full min-h-56 items-center justify-center px-4 text-center">
-                  <p className="font-display max-w-[14rem] text-2xl leading-tight tracking-tight text-[#1e2a4a]">{labels.pickDay}</p>
-                </div>
-              )}
-            </div>
+            <p className="mt-6 text-center font-display text-2xl leading-tight tracking-tight text-[#f6edd0]">{labels.pickDay}</p>
           </div>
         ) : null}
 
-        {mode === "pitch" && hour !== null && chosen && day ? (
-          <div className="mt-4 border-t border-[#1e2a4a]/10 pt-4 text-center">
-            <button type="submit" className="inline-flex h-9 items-center justify-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0] transition hover:bg-[#243456]">
+        {stage === "slots" && day ? (
+          <div key={dayIso ?? "slots"} className={`${glide} flex min-h-[30rem] flex-col justify-center`}>
+            <p className="text-[11px] tracking-[0.16em] text-[#f6edd0]/70 uppercase">{labels.slotLength}</p>
+            <p className="font-display mt-1 text-4xl leading-tight tracking-tight text-[#f6edd0] capitalize md:text-5xl">{fullDate(day, intl)}</p>
+            {chosen ? <p className="mt-2 text-sm text-[#f6edd0]/70">{chosen.name}</p> : null}
+            {hours.length === 0 ? (
+              <p className="mt-6 text-sm leading-6 text-[#f6edd0]/70">{labels.noSlots}</p>
+            ) : (
+              <>
+                <p className="mt-3 text-sm text-[#f6edd0]/70">
+                  {freeCount} {freeCount > 1 ? labels.manyFree : labels.oneFree}
+                  {reservedCount > 0 ? (
+                    <span className="text-[#f3b8ae]">
+                      {` · ${reservedCount} ${reservedCount > 1 ? labels.manyReserved : labels.oneReserved}`}
+                    </span>
+                  ) : null}
+                </p>
+                <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label={labels.time}>
+                  {hours.map((item, index) => {
+                    const reserved = chosen ? overlaps(chosen.path, atMinutes(day, item), atMinutes(day, item + 90)) : false
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        role="radio"
+                        aria-checked={false}
+                        disabled={reserved}
+                        onClick={() => {
+                          setHour(item)
+                          setError("")
+                        }}
+                        className={`slot-tile slot-pop ${reserved ? "is-taken" : ""}`}
+                        style={{ animationDelay: `${index * 45}ms` }}
+                      >
+                        <span className="text-sm leading-none tabular-nums">
+                          {clockFromMinutes(item)} – {clockFromMinutes(item + 90)}
+                        </span>
+                        <span className={`text-[11px] tracking-[0.14em] uppercase ${reserved ? "font-medium text-[#f6d0c8]" : "text-[#f6edd0]/70"}`}>
+                          {reserved ? labels.reserved : labels.free}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        ) : null}
+
+        {stage === "commit" && chosen && day && hour !== null ? (
+          <div key="commit" className={`${glide} relative flex min-h-[30rem] flex-col items-center justify-center overflow-hidden text-center`}>
+            <span className="orbit-ring orbit-ring-b" aria-hidden />
+            <p className="relative text-[11px] tracking-[0.18em] text-[#f6edd0]/70 uppercase">{labels.slotLength}</p>
+            <h3 className="relative mt-3 max-w-3xl font-display text-4xl tracking-tight md:text-6xl">{chosen.name}</h3>
+            <p className="relative mt-4 text-xl text-[#f6edd0] capitalize">{fullDate(day, intl)}</p>
+            <p className="relative mt-1 font-display text-3xl tabular-nums">
+              {clockFromMinutes(hour)} – {clockFromMinutes(hour + 90)}
+            </p>
+            {chosen.price !== null ? (
+              <p className="relative mt-6 font-display text-5xl tracking-tight text-[#f6edd0] tabular-nums">
+                {formatXof(chosen.price)} <span className="text-2xl text-[#f6edd0]/70">{currency}</span>
+              </p>
+            ) : (
+              <p className="relative mt-6 text-sm text-[#f6edd0]/70">{labels.priceFollows}</p>
+            )}
+            <button type="submit" className="sheen-btn relative mt-8 inline-flex h-14 w-full max-w-xs items-center justify-center rounded-full bg-[#c9a44a] px-6 font-display text-xl text-[#1e2a4a]">
               {labels.reserve}
             </button>
-            <div className="mx-auto mt-3 max-w-md text-[13px] leading-5 text-[#1e2a4a]/60">
-              {chosen.price !== null ? (
-                <p className="font-display text-xl tracking-tight text-[#1e2a4a] tabular-nums">
-                  {formatXof(chosen.price)} {currency}
-                </p>
-              ) : (
-                <p>{labels.priceFollows}</p>
-              )}
-              <p>{labels.note}</p>
-              <p>{labels.locksAfterPay}</p>
-            </div>
+            <p className="relative mt-4 max-w-md text-[13px] leading-5 text-[#f6edd0]/70">{labels.note}</p>
+            <p className="relative text-[13px] leading-5 text-[#f6edd0]/70">{labels.locksAfterPay}</p>
           </div>
         ) : null}
+        </div>
         {error ? (
-          <p className="mt-2 text-center text-sm text-ink" role="alert">
+          <p className="mt-4 text-center text-sm text-[#f3e6b2]" role="alert">
             {error}
           </p>
         ) : null}
-        {mode !== "pitch" ? <p className="mt-4 text-[13px] leading-5 text-[#1e2a4a]/60">{labels.note}</p> : null}
-        <div className="mt-4 flex items-center justify-between gap-4 border-t border-[#1e2a4a]/10 pt-4">
-          <a href={locale === "en" ? "/en/recu" : "/recu"} className="text-sm text-[#1e2a4a]/70">
+        <div className="mt-6 border-t border-white/10 pt-4">
+          <a href={locale === "en" ? "/en/recu" : "/recu"} className="text-sm text-[#f6edd0]/70">
             {labels.findReceipt}
           </a>
-          {mode !== "pitch" ? (
-            <button
-              type="submit"
-              disabled={!offerCode}
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0] disabled:opacity-40"
-            >
-              {labels.subscribe}
-            </button>
-          ) : null}
+        </div>
         </div>
       </div>
     </form>
@@ -530,7 +636,7 @@ export function QuickBook({
 }
 
 const monthButton =
-  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#1e2a4a]/15 text-lg leading-none text-[#1e2a4a] transition hover:bg-[#1e2a4a] hover:text-[#f6edd0] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#1e2a4a]"
+  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/20 text-lg leading-none text-[#f6edd0] transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
 
 function PayDialog({
   labels,
@@ -564,65 +670,82 @@ function PayDialog({
   onConfirm: (formData: FormData) => void
 }) {
   const receiptHref = `${locale === "en" ? "/en/recu" : "/recu"}?ref=${reference ?? ""}`
+  if (reference) {
+    return (
+      <SiteDialog title={labels.confirmed} onClose={onClose}>
+        <p className="mt-5 text-sm tracking-[0.16em] text-[#1e2a4a] uppercase">{labels.reference}</p>
+        <p className="mt-2 font-display text-4xl tracking-tight text-[#1e2a4a]">{reference}</p>
+        <p className="mt-3 text-base leading-7 text-[#2c3344]">{labels.referenceHint}</p>
+        <a href={`/api/recus/${reference}?lang=${locale}`} className={`${primaryClass} mt-6`}>
+          {labels.downloadReceipt}
+        </a>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <a href={receiptHref} className="text-base text-[#1e2a4a] underline decoration-[#c9a44a] underline-offset-4">
+            {labels.findReceipt}
+          </a>
+          <button type="button" onClick={onClose} className={cancelClass}>
+            {labels.close}
+          </button>
+        </div>
+      </SiteDialog>
+    )
+  }
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1c1915]/45 p-4 sm:items-center" onMouseDown={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pay-title"
-        className="w-full max-w-md rounded-2xl bg-[#f6f1e7] px-5 py-5 text-[#1c1915] shadow-[0_24px_60px_-24px_rgba(20,17,14,0.6)]"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        {reference ? (
-          <div className="flex flex-col items-center gap-3 text-center">
-            <h2 id="pay-title" className="font-display text-3xl leading-none">
-              {labels.confirmed}
-            </h2>
-            <p className="text-[11px] tracking-[0.16em] text-[#1e2a4a]/55 uppercase">{labels.reference}</p>
-            <p className="font-display text-3xl tracking-tight text-[#1e2a4a]">{reference}</p>
-            <p className="max-w-xs text-sm leading-6 text-[#1e2a4a]/70">{labels.referenceHint}</p>
-            <a
-              href={`/api/recus/${reference}?lang=${locale}`}
-              className="mt-1 inline-flex h-10 items-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0]"
+    <SiteDialog title={labels.payTitle} text={labels.payText} onClose={onClose} locked={pending}>
+      <p className="mt-4 rounded-2xl bg-[#fbf6e4] px-4 py-3 text-base leading-6 text-[#1e2a4a]">{summary}</p>
+      <form action={onConfirm} className="mt-5 flex flex-col gap-5">
+        <label className="flex flex-col gap-2 text-base text-[#1e2a4a]">
+          {labels.guestName}
+          <input name="name" required autoFocus autoComplete="name" className={fieldClass} />
+        </label>
+        <label className="flex flex-col gap-2 text-base text-[#1e2a4a]">
+          {labels.guestPhone}
+          <input name="phone" type="tel" required autoComplete="tel" className={fieldClass} />
+        </label>
+        {error ? (
+          <p role="alert" className="text-base text-[#9b2c2c]">
+            {error}
+          </p>
+        ) : null}
+        <button type="submit" disabled={pending} className={primaryClass}>
+          {labels.payConfirm}
+        </button>
+        <button type="button" onClick={onClose} disabled={pending} className={`${cancelClass} self-start`}>
+          {labels.close}
+        </button>
+      </form>
+    </SiteDialog>
+  )
+}
+
+function Rail({ steps, current, onJump, label }: { steps: string[]; current: number; onJump: (index: number) => void; label: string }) {
+  return (
+    <div className="mt-6 flex flex-wrap items-center gap-x-1 gap-y-2" aria-label={label}>
+      {steps.map((step, index) => {
+        const done = index < current
+        const active = index === current
+        return (
+          <div key={step} className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={!done}
+              aria-current={active ? "step" : undefined}
+              onClick={() => onJump(index)}
+              className={`flex items-center gap-2 rounded-full px-1.5 py-1 ${done ? "cursor-pointer" : "cursor-default"}`}
             >
-              {labels.downloadReceipt}
-            </a>
-            <a href={receiptHref} className="text-sm text-[#1e2a4a]/70">
-              {labels.findReceipt}
-            </a>
-            <button type="button" onClick={onClose} className="text-sm text-[#1e2a4a]/70">
-              {labels.close}
+              <span
+                className={`grid size-7 place-items-center rounded-full font-display text-xs ${
+                  active ? "bg-[#f6edd0] text-[#2c4060]" : done ? "bg-white/15 text-[#f6edd0]" : "bg-white/5 text-[#f6edd0]/35"
+                }`}
+              >
+                {index + 1}
+              </span>
+              <span className={`text-sm tracking-[0.08em] uppercase ${active ? "text-[#f6edd0]" : "text-[#f6edd0]/70"}`}>{step}</span>
             </button>
+            {index < steps.length - 1 ? <span className={`rail-line ${done ? "is-done" : ""}`} aria-hidden /> : null}
           </div>
-        ) : (
-          <form action={onConfirm} className="flex flex-col gap-4">
-            <div>
-              <h2 id="pay-title" className="font-display text-3xl leading-none">
-                {labels.payTitle}
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-[#1e2a4a]/70">{labels.payText}</p>
-              <p className="mt-3 text-sm text-[#1e2a4a]">{summary}</p>
-            </div>
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="text-[11px] tracking-[0.16em] text-[#1e2a4a]/70 uppercase">{labels.guestName}</span>
-              <input name="name" required autoFocus autoComplete="name" className="h-11 rounded-xl border border-[#1e2a4a]/15 bg-white px-3 outline-none focus:border-[#1e2a4a]" />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="text-[11px] tracking-[0.16em] text-[#1e2a4a]/70 uppercase">{labels.guestPhone}</span>
-              <input name="phone" type="tel" required autoComplete="tel" className="h-11 rounded-xl border border-[#1e2a4a]/15 bg-white px-3 outline-none focus:border-[#1e2a4a]" />
-            </label>
-            {error ? <p className="text-sm">{error}</p> : null}
-            <div className="flex items-center justify-center gap-4">
-              <button type="submit" disabled={pending} className="inline-flex h-9 items-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0] disabled:opacity-50">
-                {labels.payConfirm}
-              </button>
-              <button type="button" onClick={onClose} className="text-sm text-[#1e2a4a]/70">
-                {labels.close}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
+        )
+      })}
     </div>
   )
 }
@@ -642,37 +765,35 @@ function OfferChoices({
   labels: { bySession: string; byPlan: string }
   onSelect: (code: string) => void
 }) {
-  const blocks = groups
-    ? [
-        { title: labels.bySession, items: offers.filter((item) => item.group === "session") },
-        { title: labels.byPlan, items: offers.filter((item) => item.group === "plan") },
-      ]
-    : [{ title: "", items: offers }]
   if (!groups) {
     return (
-      <div className="mt-5 border-t border-[#1e2a4a]/10 pt-5">
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {offers.map((item) => (
-            <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} />
-          ))}
-        </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {offers.map((item, index) => (
+          <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} delay={index * 70} />
+        ))}
       </div>
     )
   }
-  const sessions = blocks[0]?.items ?? []
-  const plans = blocks[1]?.items ?? []
+  const sessions = offers.filter((item) => item.group === "session")
+  const plans = offers.filter((item) => item.group === "plan")
   return (
-    <div className="mt-5 border-t border-[#1e2a4a]/10 pt-5">
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-        <p className="col-span-2 text-[11px] tracking-[0.16em] text-[#1e2a4a]/55 uppercase md:col-span-2">{labels.bySession}</p>
-        <p className="col-span-2 text-[11px] tracking-[0.16em] text-[#1e2a4a]/55 uppercase md:col-span-3">{labels.byPlan}</p>
-        {sessions.map((item) => (
-          <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} />
-        ))}
-        {plans.map((item) => (
-          <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} />
-        ))}
-      </div>
+    <div className="grid gap-8">
+      <section>
+        <p className="mb-3 text-[11px] tracking-[0.16em] text-[#f6edd0]/70 uppercase">{labels.bySession}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {sessions.map((item, index) => (
+            <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} delay={index * 70} />
+          ))}
+        </div>
+      </section>
+      <section>
+        <p className="mb-3 text-[11px] tracking-[0.16em] text-[#f6edd0]/70 uppercase">{labels.byPlan}</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {plans.map((item, index) => (
+            <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} delay={180 + index * 70} />
+          ))}
+        </div>
+      </section>
     </div>
   )
 }
@@ -681,11 +802,13 @@ function OfferCard({
   item,
   active,
   currency,
+  delay,
   onSelect,
 }: {
   item: Offer
   active: boolean
   currency: string
+  delay: number
   onSelect: (code: string) => void
 }) {
   return (
@@ -693,59 +816,148 @@ function OfferCard({
       type="button"
       aria-pressed={active}
       onClick={() => onSelect(item.code)}
-      className={`flex min-w-0 cursor-pointer flex-col items-start rounded-xl border px-3 py-3 text-left ${
-        active ? "border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0]" : "border-[#1e2a4a]/10 bg-white text-[#1e2a4a] hover:border-[#c9a44a]"
+      className={`offer-card slot-pop flex min-w-0 cursor-pointer flex-col items-start rounded-2xl border px-4 py-5 text-left ${
+        active ? "border-[#f6edd0] bg-[#f6edd0] text-[#2c4060]" : "border-white/20 bg-white/8 text-[#f6edd0]"
       }`}
+      style={{ animationDelay: `${delay}ms` }}
     >
       <span className="text-sm leading-5">{item.name}</span>
-      <span className="mt-2 font-display text-2xl leading-none tracking-tight tabular-nums">{formatXof(item.price)}</span>
-      <span className="mt-1 text-[11px] tracking-[0.12em] uppercase opacity-70">{currency}</span>
+      <span className="mt-3 font-display text-3xl leading-none tracking-tight tabular-nums">{formatXof(item.price)}</span>
+      <span className="mt-2 text-[11px] tracking-[0.12em] uppercase opacity-70">{currency}</span>
       {item.detail ? <span className="mt-2 text-xs opacity-70">{item.detail}</span> : null}
     </button>
   )
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <fieldset>
-      <legend className="mb-2 text-[11px] tracking-[0.16em] text-[#1e2a4a]/70 uppercase">{label}</legend>
-      {children}
-    </fieldset>
-  )
-}
-
 const JOURNEY_GLOBE = `
-.journey-globe button { transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out; }
-.journey-globe button:hover, .journey-globe button:focus-visible {
-  position: relative;
-  z-index: 2;
-  transform: translateY(-6px);
-  border-color: #c9a44a;
-  box-shadow: 0 14px 28px -8px rgba(30, 42, 74, 0.35);
+@keyframes gold-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes slot-pop { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes drift { 50% { transform: translate(-36px, 28px) scale(1.08); } }
+@keyframes screen-forward { from { opacity: 0; transform: translate3d(72px, 18px, 0) rotateY(-12deg) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes screen-back { from { opacity: 0; transform: translate3d(-72px, 14px, 0) rotateY(12deg) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes dock-in { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes sheen { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
+.book-stage {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(120, 148, 188, 0.28) 0%, transparent 62%),
+    linear-gradient(180deg, #3d5680 0%, #2c4060 55%, #283a58 100%);
 }
-.journey-globe button span.rounded-full svg { animation: journey-bob 3.4s ease-in-out infinite; }
-.journey-globe button:nth-child(2) span.rounded-full svg { animation-duration: 4.1s; }
-.journey-globe button:nth-child(3) span.rounded-full svg { animation-duration: 2.8s; }
-@keyframes journey-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
+.book-stage[data-mode="gym"],
+.book-stage[data-mode="pool"] {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(120, 148, 188, 0.22) 0%, transparent 62%),
+    linear-gradient(180deg, #3d5680 0%, #2c4060 55%, #283a58 100%);
 }
-.journey-globe button:hover span.rounded-full, .journey-globe button:focus-visible span.rounded-full {
-  background-color: #e4c56e;
-  color: #1e2a4a;
+.book-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image:
+    radial-gradient(1.2px 1.2px at 8% 18%, rgba(246, 237, 208, 0.55), transparent),
+    radial-gradient(1px 1px at 22% 42%, rgba(246, 237, 208, 0.28), transparent),
+    radial-gradient(1.2px 1.2px at 36% 12%, rgba(246, 237, 208, 0.4), transparent),
+    radial-gradient(1px 1px at 58% 8%, rgba(246, 237, 208, 0.3), transparent),
+    radial-gradient(1.2px 1.2px at 74% 28%, rgba(246, 237, 208, 0.28), transparent),
+    radial-gradient(1.3px 1.3px at 88% 16%, rgba(246, 237, 208, 0.45), transparent),
+    radial-gradient(1px 1px at 14% 72%, rgba(246, 237, 208, 0.22), transparent),
+    radial-gradient(1.2px 1.2px at 46% 84%, rgba(246, 237, 208, 0.25), transparent),
+    radial-gradient(1px 1px at 68% 64%, rgba(246, 237, 208, 0.2), transparent),
+    radial-gradient(1.2px 1.2px at 92% 78%, rgba(246, 237, 208, 0.32), transparent);
 }
+.gold-draw { transform-origin: left center; animation: gold-draw 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stage-viewport { perspective: 1400px; }
+.screen-forward { animation: screen-forward 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: center center; }
+.screen-back { animation: screen-back 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: center center; }
+.globe-scene { position: relative; display: flex; width: calc(100% + 2rem); min-height: 26rem; margin-inline: -1rem; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
+.planet-wrap { position: relative; z-index: 1; width: 10.5rem; height: 10.5rem; flex: none; }
+.planet { position: absolute; inset: 12%; border-radius: 999px; background: radial-gradient(circle at 32% 26%, #9bb0d0 0%, #5a7398 28%, #3a5274 58%, #2a3c58 82%); box-shadow: inset -22px -16px 32px rgba(20,28,44,0.4), 0 0 0 1px rgba(246,237,208,0.16), 0 20px 40px -18px rgba(28,36,56,0.45); overflow: hidden; }
+.planet-wrap::after { content: ""; position: absolute; inset: -2%; border-radius: 999px; pointer-events: none; }
+.equator { position: absolute; left: -8%; right: -8%; top: 46%; height: 18%; border-radius: 50%; border: 1px solid rgba(246,237,208,0.22); }
+.meridian { position: absolute; inset: 8%; border-radius: 999px; border: 1px solid rgba(246,237,208,0.28); border-top-color: transparent; border-bottom-color: transparent; animation: spin 8s linear infinite; }
+.meridian-tilt { position: absolute; inset: 0; transform: rotate(62deg); }
+.meridian-slow { animation-duration: 12s; animation-direction: reverse; border-color: rgba(246,237,208,0.45); border-top-color: transparent; border-bottom-color: transparent; }
+.orbit-ring { position: absolute; left: 50%; top: 50%; border-radius: 999px; pointer-events: none; }
+.orbit-ring-a { width: min(22rem, 70%); aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(from 20deg, transparent 0 55%, rgba(246,237,208,0.45) 74%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); animation: spin 18s linear infinite; }
+.orbit-ring-b { width: min(28rem, 86%); aspect-ratio: 1; translate: -50% -50%; border: 1px dashed rgba(246,237,208,0.22); animation: spin 26s linear infinite reverse; }
+.planet-wrap .orbit-ring-a { width: 175%; }
+.planet-wrap .orbit-ring-b { width: 235%; }
+.orbit-belt { position: absolute; z-index: 0; left: 50%; top: 50%; width: 88%; height: 38%; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 1px solid rgba(246,237,208,0.16); }
+.globe-orbit { display: grid; width: 100%; grid-template-columns: 1fr 1fr; gap: 1.75rem 0.5rem; z-index: 2; }
+.globe-pos-4 { grid-column: 1 / -1; }
+@media (min-width: 768px) {
+  .globe-scene { width: calc(100% + 4rem); min-height: 30rem; margin-inline: -2rem; }
+  .planet-wrap { position: absolute; left: 50%; top: 50%; width: 12.5rem; height: 12.5rem; translate: -50% -50%; }
+  .planet-wrap .orbit-ring-a { width: 148%; }
+  .planet-wrap .orbit-ring-b { width: 178%; }
+  .globe-orbit { position: absolute; inset: 0; display: block; }
+  .globe-pos-1 { position: absolute; top: 0; left: 50%; translate: -50% 0; transform-origin: center top; }
+  .globe-pos-2 { position: absolute; top: 48%; left: 1.35rem; translate: 0 -50%; transform-origin: left center; align-items: flex-start; }
+  .globe-pos-3 { position: absolute; top: 48%; right: 1.35rem; translate: 0 -50%; transform-origin: right center; align-items: flex-end; }
+  .globe-pos-2 .globe-copy { align-self: flex-start; text-align: left; }
+  .globe-pos-3 .globe-copy { align-self: flex-end; text-align: right; }
+  .globe-pos-4 { position: absolute; bottom: 0; left: 50%; grid-column: auto; translate: -50% 0; transform-origin: center bottom; }
+}
+@media (min-width: 1280px) {
+  .globe-scene { min-height: 32rem; }
+  .planet-wrap { width: 13.25rem; height: 13.25rem; }
+  .globe-pos-2 { left: 1.75rem; }
+  .globe-pos-3 { right: 1.75rem; }
+}
+.globe-btn { z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 0; color: inherit; padding: 0.25rem; text-decoration: none; transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (max-width: 767px) {
+  .globe-btn { position: relative; }
+}
+.globe-orbit:hover .globe-btn, .globe-orbit:focus-within .globe-btn { transform: scale(0.72); }
+.globe-orbit:hover .globe-btn:hover, .globe-orbit:focus-within .globe-btn:focus-visible { z-index: 8; transform: scale(1.5); }
+.globe-hold { position: relative; display: grid; place-items: center; width: clamp(5.15rem, 23vw, 8rem); height: clamp(5.15rem, 23vw, 8rem); animation: floaty 5.6s ease-in-out infinite; }
+@media (min-width: 768px) {
+  .globe-hold { width: clamp(6.75rem, 9.2vw, 8.85rem); height: clamp(6.75rem, 9.2vw, 8.85rem); }
+}
+.globe-btn:nth-child(2) .globe-hold { animation-duration: 6.6s; animation-delay: -2.1s; }
+.globe-btn:nth-child(3) .globe-hold { animation-duration: 4.8s; animation-delay: -3.3s; }
+.globe-btn:hover .globe-hold, .globe-btn:focus-visible .globe-hold { animation-play-state: paused; }
+.globe-hold-sm { width: 4.25rem; height: 4.25rem; animation: none; flex: none; }
+.globe-spin { position: absolute; inset: 0; border-radius: 999px; background: conic-gradient(from 0deg, transparent 0 58%, rgba(246,237,208,0.45) 76%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); animation: spin 8s linear infinite; }
+.globe-photo { position: absolute; z-index: 1; left: 50%; top: 50%; width: 84%; height: auto; aspect-ratio: 1; translate: -50% -50%; border-radius: 999px; object-fit: cover; box-shadow: 0 12px 28px -14px rgba(8, 12, 24, 0.85); }
+.globe-btn:nth-child(2) .globe-spin { animation-duration: 11s; animation-direction: reverse; }
+.globe-btn:nth-child(3) .globe-spin { animation-duration: 6.5s; }
+.globe-pos-4 .globe-hold { animation-duration: 6.1s; animation-delay: -2.6s; }
+.globe-pos-4 .globe-spin { animation-duration: 9.5s; animation-direction: reverse; }
+.globe-copy { margin-top: 0.4rem; max-width: 16rem; padding: 0.35rem 0.7rem 0.4rem; border-radius: 0.7rem; background: rgba(28, 44, 72, 0.72); box-shadow: 0 8px 18px -12px rgba(28, 36, 56, 0.5); text-align: center; }
+.globe-name { display: block; font-family: var(--font-display), sans-serif; font-size: 1.55rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: #fff8ea; }
+.globe-cue { display: block; margin-top: 0.12rem; font-size: 1.05rem; font-weight: 500; line-height: 1.3; color: #f6edd0; }
+@media (min-width: 768px) {
+  .globe-copy { max-width: 17rem; }
+  .globe-name { font-size: 1.7rem; }
+  .globe-cue { font-size: 1.1rem; }
+}
+.pitch-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; border-radius: 1.25rem; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); padding: 1rem 1.1rem; color: inherit; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease; }
+.pitch-card:hover, .pitch-card:focus-visible { transform: translateY(-6px); border-color: rgba(246,237,208,0.55); background: rgba(255,255,255,0.1); }
+.slot-pop { animation: slot-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.slot-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; border-radius: 1rem; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); padding: 0.95rem 0.8rem; text-align: left; color: inherit; cursor: pointer; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease; }
+.slot-tile:hover:not(:disabled), .slot-tile:focus-visible { transform: translateY(-4px); border-color: rgba(246,237,208,0.5); }
+.slot-tile.is-taken { cursor: not-allowed; border-color: #d46a5c; background: #6b2c28; color: #f6ddd6; box-shadow: inset 0 0 0 1px rgba(243, 184, 174, 0.25); }
+.offer-card { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease, box-shadow 280ms ease; }
+.offer-card:hover, .offer-card:focus-visible { transform: translateY(-6px); border-color: rgba(246,237,208,0.55); }
+.offer-card[aria-pressed="true"] { transform: translateY(-6px); box-shadow: 0 16px 32px -24px rgba(28,36,56,0.45); }
+.commit-dock { animation: dock-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rail-line { display: block; height: 1px; width: 1.25rem; background: rgba(246,237,208,0.2); }
+.rail-line.is-done { background: rgba(246,237,208,0.55); transform-origin: left center; animation: gold-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sheen-btn { position: relative; overflow: hidden; cursor: pointer; }
+.sheen-btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.55) 48%, transparent 62%); transform: translateX(-120%); animation: sheen 0.9s 0.25s ease both; }
+.dialog-in { animation: dialog-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.veil-in { animation: veil-in 0.35s ease both; }
 @media (prefers-reduced-motion: reduce) {
-  .journey-globe button { transition: none; }
-  .journey-globe button span.rounded-full svg { animation: none; }
-  .journey-globe button:hover, .journey-globe button:focus-visible { transform: none; }
+  .gold-draw, .slot-pop, .screen-forward, .screen-back, .orbit-ring-a, .orbit-ring-b, .globe-hold, .globe-spin, .meridian, .book-glow, .commit-dock, .rail-line.is-done, .sheen-btn::after, .dialog-in, .veil-in { animation: none; }
+  .book-stage, .pitch-card, .slot-tile, .offer-card, .globe-btn, .globe-hold { transition: none; }
+  .globe-orbit:hover .globe-btn, .globe-orbit:focus-within .globe-btn, .globe-orbit:hover .globe-btn:hover, .globe-orbit:focus-within .globe-btn:focus-visible, .pitch-card:hover, .pitch-card:focus-visible, .slot-tile:hover:not(:disabled), .offer-card:hover, .offer-card:focus-visible, .offer-card[aria-pressed="true"] { transform: none; }
 }
 `
-
-function chip(selected: boolean) {
-  return `cursor-pointer rounded-full border px-3 py-1.5 text-sm ${
-    selected ? "border-[#1e2a4a] bg-[#1e2a4a] text-[#f6edd0]" : "border-[#d5deef] bg-white text-[#1e2a4a] hover:border-[#1e2a4a]"
-  }`
-}
 
 function priceSuffix(pitches: { slug: string; price: number | null }[], slug: string, currency: string) {
   const price = pitches.find((item) => item.slug === slug)?.price

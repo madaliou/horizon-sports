@@ -68,7 +68,7 @@ export function AuthForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex flex-col gap-5">
       {mode === "register" ? (
         <div className="grid grid-cols-2 gap-3">
           <Field label={strings.firstName} name="firstName" autoComplete="given-name" />
@@ -83,7 +83,7 @@ export function AuthForm({
       {mode === "register" ? (
         <Field label={strings.phone} name="phone" type="tel" autoComplete="tel" required={false} />
       ) : null}
-      <label className="flex flex-col gap-1.5 text-sm">
+      <label className="flex flex-col gap-2 text-sm text-[#2c4060]">
         <span>{strings.password}</span>
         <PasswordInput
           name="password"
@@ -92,18 +92,18 @@ export function AuthForm({
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           showLabel={strings.showPassword}
           hideLabel={strings.hidePassword}
-          className="h-11 rounded-xl border border-line bg-surface px-3 outline-none focus:border-accent"
+          className={fieldClass}
         />
       </label>
       {error ? (
-        <p className="text-sm text-ink" role="alert">
+        <p className="text-sm text-[#9b2c2c]" role="alert">
           {error}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 h-11 rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground disabled:opacity-60"
+        className="mt-1 inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-[#2c4060] px-6 text-sm text-[#f6edd0] transition hover:bg-[#c9a44a] hover:text-[#1e2a4a] disabled:opacity-60"
       >
         {pending ? strings.pending : mode === "login" ? strings.submitLogin : strings.submitRegister}
       </button>
@@ -125,18 +125,15 @@ function Field({
   required?: boolean
 }) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm">
+    <label className="flex flex-col gap-2 text-sm text-[#2c4060]">
       <span>{label}</span>
-      <input
-        name={name}
-        type={type}
-        required={required}
-        autoComplete={autoComplete}
-        className="h-11 rounded-xl border border-line bg-surface px-3 outline-none focus:border-accent"
-      />
+      <input name={name} type={type} required={required} autoComplete={autoComplete} className={fieldClass} />
     </label>
   )
 }
+
+const fieldClass =
+  "h-12 rounded-2xl border border-[#2c4060]/15 bg-[#fffdf8] px-4 text-base text-[#1e2a4a] outline-none transition focus:border-[#c9a44a]"
 
 async function defaultDestination(accountPath: string) {
   const response = await fetch("/api/auth/me")

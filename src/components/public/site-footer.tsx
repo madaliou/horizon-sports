@@ -10,7 +10,7 @@ import { getComplexProfile } from "@/modules/facilities/public"
 export async function SiteFooter() {
   const { lang, t, href } = await getDictionary()
   return (
-    <footer className="bg-[#1e2a4a] text-[#f6edd0]">
+    <footer className="border-t border-[#c9a44a]/20 bg-[#2c4060] text-[#f6edd0]">
       <div className="mx-auto grid w-full max-w-[90rem] gap-10 px-5 py-14 md:grid-cols-3 md:px-8">
         <div className="flex flex-col gap-3">
           <p className="font-display text-2xl text-[#f3e6b2]">{brand.name}</p>

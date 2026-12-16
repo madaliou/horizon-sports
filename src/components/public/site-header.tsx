@@ -25,7 +25,7 @@ export async function SiteHeader() {
   )
 
   return (
-    <header className="sticky top-0 z-20 bg-[#1e2a4a] text-[#f6edd0]">
+    <header className="sticky top-0 z-20 border-b border-[#c9a44a]/20 bg-[#2c4060] text-[#f6edd0]">
       <div className="relative mx-auto flex h-[4.5rem] w-full max-w-[90rem] items-center justify-between px-5 md:px-8">
         <HomeLink href={href("/")} className="flex items-center" ariaLabel={brand.name}>
           <img src="/images/logo-horizon-sports.png" alt="" className="size-14" />

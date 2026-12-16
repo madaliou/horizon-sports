@@ -371,8 +371,8 @@ export const en: Dictionary = {
     back: "Back to my account",
   },
   auth: {
-    loginTitle: "Sign in",
-    loginLede: "Staff area.",
+    loginTitle: "Welcome",
+    loginLede: "Bookings, memberships and staff space — one sign-in.",
     noAccount: "No account yet?",
     createAccount: "Create an account",
     registerTitle: "Create an account",
