@@ -6,7 +6,7 @@ import { connection } from "next/server"
 import type { ServiceItemKind, ServiceTicketStatus } from "@prisma/client"
 import { z } from "zod"
 
-import { quoteMenuItem } from "@/content/carte"
+import { quoteMenuItem } from "@/modules/menu/board"
 import { prisma } from "@/lib/prisma"
 import { cancelTrackedDrinks, confirmTrackedDrinks } from "@/modules/stock/service"
 
