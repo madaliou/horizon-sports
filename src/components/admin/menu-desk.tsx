@@ -38,32 +38,27 @@ export function MenuDesk({
   const [composer, setComposer] = useState<Composer>(null)
   return (
     <div className="flex w-full flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-center gap-3">
+      <div className="-mt-2 flex flex-wrap items-center gap-2">
         <PartLink href="/admin/carte" current={part === "RESTAURANT"}>
           Restaurant
         </PartLink>
         <PartLink href="/admin/carte?part=bar" current={part === "BAR"}>
           Bar
         </PartLink>
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {part === "RESTAURANT" ? (
-            <ComposerButton pressed={composer === "family"} onClick={() => setComposer(composer === "family" ? null : "family")}>
-              Ajouter une famille
-            </ComposerButton>
-          ) : (
-            <ComposerButton pressed={composer === "group"} onClick={() => setComposer(composer === "group" ? null : "group")}>
-              Ajouter un groupe
-            </ComposerButton>
-          )}
-          {part === "RESTAURANT" && !hasSides ? (
-            <button type="button" onClick={() => setComposer(composer === "sides" ? null : "sides")} className={`${ghostButton} h-11 px-4`}>
-              Accompagnements
-            </button>
-          ) : null}
-          <Link href="/menu" className="inline-flex h-11 items-center px-2 text-base text-[#1e2a4a] underline decoration-[#c9a44a] underline-offset-4">
-            Voir le menu
-          </Link>
-        </div>
+        {part === "RESTAURANT" ? (
+          <ComposerButton pressed={composer === "family"} onClick={() => setComposer(composer === "family" ? null : "family")}>
+            Ajouter une famille
+          </ComposerButton>
+        ) : (
+          <ComposerButton pressed={composer === "group"} onClick={() => setComposer(composer === "group" ? null : "group")}>
+            Ajouter un groupe
+          </ComposerButton>
+        )}
+        {part === "RESTAURANT" && !hasSides ? (
+          <button type="button" onClick={() => setComposer(composer === "sides" ? null : "sides")} className={`${ghostButton} h-11 px-4`}>
+            Accompagnements
+          </button>
+        ) : null}
       </div>
 
       {composer === "family" ? (
