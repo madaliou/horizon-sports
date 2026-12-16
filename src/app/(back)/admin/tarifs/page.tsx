@@ -30,7 +30,7 @@ async function Pricing() {
         title="Tarifs"
         lede="Tous les prix du complexe au même endroit. Un changement s’affiche tout de suite sur la vitrine et sert au prochain paiement."
       />
-      <p className="-mt-4 mb-8 max-w-2xl text-sm text-muted">
+      <p className="-mt-4 mb-8 max-w-2xl text-base leading-7 text-[#1e2a4a]">
         Montants entiers en francs CFA, sans virgule (par exemple 25000 ou 25 000). Décocher « Publié » retire le prix de la vitrine.{" "}
         <Link href="/tarifs" className="underline decoration-line underline-offset-4">
           Voir la page Tarifs
@@ -49,7 +49,7 @@ async function Pricing() {
                 <h3 className="font-display text-xl">{pitch.name}</h3>
                 <Link
                   href={`/admin/installations/${pitch.slug}`}
-                  className="text-sm text-muted underline decoration-line underline-offset-4"
+                  className="text-sm text-[#1e2a4a] underline decoration-[#c9a44a] underline-offset-4"
                 >
                   Ajouter ou retirer un tarif
                 </Link>
@@ -84,7 +84,7 @@ async function Pricing() {
             <p className="mt-3 text-sm">
               <Link
                 href={`/admin/installations/${poolSlug}`}
-                className="text-muted underline decoration-line underline-offset-4"
+                className="text-[#1e2a4a] underline decoration-[#c9a44a] underline-offset-4"
               >
                 Libellés français et anglais
               </Link>
@@ -121,7 +121,7 @@ function Section({ title, text, children }: { title: string; text: string; child
   return (
     <section className="rounded-2xl bg-surface p-5 ring-1 ring-ink/10 md:p-6">
       <h2 className="font-display text-3xl leading-none">{title}</h2>
-      <p className="mt-2 mb-4 text-sm text-muted">{text}</p>
+      <p className="mt-2 mb-4 text-base leading-7 text-[#1e2a4a]">{text}</p>
       {children}
     </section>
   )

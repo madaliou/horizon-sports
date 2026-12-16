@@ -73,6 +73,12 @@ const ICONS = {
       <path d="M10 20v-4.5h4V20" />
     </>
   ),
+  carte: (
+    <>
+      <path d="M7 3.5h10a1 1 0 0 1 1 1V20l-3-1.6L12 20l-3-1.6L6 20V4.5a1 1 0 0 1 1-1Z" />
+      <path d="M9 8h6M9 12h6" />
+    </>
+  ),
   utilisateurs: (
     <>
       <path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Z" />
@@ -87,8 +93,8 @@ export type AdminIconName = keyof typeof ICONS
 export function AdminIcon({ name, className = "" }: { name: AdminIconName; className?: string }) {
   return (
     <svg
-      width="18"
-      height="18"
+      width="22"
+      height="22"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

@@ -75,17 +75,17 @@ export function AdminShell({
       {watchKitchen ? <ReadyWatch /> : null}
 
       <div className="md:flex print:block">
-        <div className={`relative hidden min-w-0 shrink-0 print:hidden md:block motion-safe:transition-[width] motion-safe:duration-300 ${collapsed ? "w-[4.25rem]" : "w-64"}`}>
-          <div className="overflow-hidden">
-            <aside className="sticky top-16 h-[calc(100svh-4rem)] w-64 border-r border-[#e4c56e]/25 bg-[#1e2a4a] text-[#f6edd0]">
-              <div className="flex h-full w-64 flex-col">
-                <span className="block h-1 shrink-0 bg-[#c9a44a]" />
-                <AdminNav key={pathname} items={items} collapsed={collapsed} />
-                <StorefrontLink collapsed={collapsed} />
-              </div>
-            </aside>
-          </div>
-        </div>
+        <div
+          className={`hidden shrink-0 print:hidden md:block motion-safe:transition-[width] motion-safe:duration-300 ${collapsed ? "w-[4.25rem]" : "w-64"}`}
+          aria-hidden
+        />
+        <aside
+          className={`fixed top-16 bottom-0 z-20 hidden overflow-hidden border-r border-[#e4c56e]/25 bg-[#1e2a4a] text-[#f6edd0] print:hidden md:flex md:flex-col motion-safe:transition-[width] motion-safe:duration-300 ${collapsed ? "w-[4.25rem]" : "w-64"}`}
+        >
+          <span className="block h-1 shrink-0 bg-[#c9a44a]" />
+          <AdminNav key={pathname} items={items} collapsed={collapsed} />
+          <StorefrontLink collapsed={collapsed} />
+        </aside>
         <button
           type="button"
           onClick={toggleSidebar}
@@ -139,7 +139,7 @@ function StorefrontLink({ collapsed = false }: { collapsed?: boolean }) {
         target="_blank"
         rel="noopener noreferrer"
         title={collapsed ? "Voir la vitrine" : undefined}
-        className="group flex items-center rounded-xl border border-[#e4c56e]/35 px-3 py-2.5 text-sm text-[#e4c56e] transition duration-300 hover:bg-[#e4c56e]/10"
+        className="group flex items-center rounded-xl border border-[#e4c56e]/35 px-3 py-3 text-base text-[#e4c56e] transition duration-300 hover:bg-[#e4c56e]/10"
       >
         <AdminIcon name="vitrine" className={collapsed ? "" : "mr-3"} />
         <span className={collapsed ? "sr-only" : "min-w-0 flex-1 truncate"}>Voir la vitrine</span>

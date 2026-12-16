@@ -31,7 +31,7 @@ async function ClientList() {
         lede="Les fiches déjà enregistrées. La création depuis l’accueil et les bénéficiaires arrivent à l’étape clients."
       />
       {customers.length === 0 ? (
-        <p className="text-muted">Aucun client.</p>
+        <p className="text-base text-[#1e2a4a]">Aucun client.</p>
       ) : (
         <ul className="flex flex-col">
           {customers.map((customer) => (
@@ -40,12 +40,12 @@ async function ClientList() {
                 <span className="font-display text-2xl">
                   {customer.firstName} {customer.lastName}
                 </span>
-                <span className="mt-1 block text-sm text-muted">
+                <span className="mt-1 block text-base text-[#1e2a4a]">
                   {customer.email ?? "E-mail non renseigné"}
                   {customer.phone ? ` · ${customer.phone}` : ""}
                 </span>
               </span>
-              <span className="text-sm text-muted">
+              <span className="text-base text-[#1e2a4a]">
                 {customer.code} · {customer.status === "ACTIVE" ? "Actif" : "Inactif"}
               </span>
             </li>

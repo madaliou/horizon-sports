@@ -40,14 +40,14 @@ async function CashierDesk({ searchParams }: { searchParams: Search }) {
       <TicketBoard board="bar" initial={tickets.map((ticket) => ({ ...toBoardTicket(ticket), cave: caveCaption(ticket.items, hints) }))} />
       <section className="mt-10">
         <h2 className="font-display text-2xl text-[#1e2a4a]">Factures réglées</h2>
-        <p className="mt-1 text-sm text-muted">{settled.label}</p>
+        <p className="mt-1 text-base text-[#1e2a4a]">{settled.label}</p>
         <SettledFilter period={period} value={settled.value} />
         <p className="mt-4 text-sm text-[#1e2a4a]">
           {settled.tickets.length} reçu{settled.tickets.length > 1 ? "s" : ""}
           <span className="ml-2 font-display text-xl tabular-nums">{formatXof(total)} F CFA</span>
         </p>
         {settled.tickets.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">Aucun reçu sur cette période.</p>
+          <p className="mt-3 text-base text-[#1e2a4a]">Aucun reçu sur cette période.</p>
         ) : (
           <ul className="mt-4 grid gap-2">
             {settled.tickets.map((ticket) => (
