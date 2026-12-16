@@ -41,10 +41,10 @@ async function FacilityIndex() {
               className="grid gap-2 rounded-2xl border-l-4 border-[#c9a44a] bg-[#fffdf8] px-5 py-4 ring-1 ring-[#1e2a4a]/10 transition hover:ring-[#c9a44a] sm:grid-cols-[1fr_auto] sm:items-center"
             >
               <span>
-                <span className="block text-[11px] tracking-[0.16em] text-muted uppercase">{facility.category.name}</span>
-                <span className="font-display text-2xl">{facility.name}</span>
+                <span className="block text-sm tracking-[0.16em] text-[#1e2a4a] uppercase">{facility.category.name}</span>
+                <span className="font-display text-2xl text-[#1e2a4a]">{facility.name}</span>
               </span>
-              <span className="text-sm text-muted">
+              <span className="text-base text-[#1e2a4a]">
                 {STATUS[facility.status] ?? facility.status}
                 {facility.isPublic ? "" : " · hors vitrine"}
                 {` · ${facility._count.schedules} horaire${facility._count.schedules > 1 ? "s" : ""}`}

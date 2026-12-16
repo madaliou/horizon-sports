@@ -16,9 +16,9 @@ export function AccountMenu({ identity }: { identity: AccountIdentity }) {
         </span>
         <span className="min-w-0 text-left">
           <span className="block max-w-32 truncate text-sm leading-tight font-medium sm:max-w-48">{name}</span>
-          <span className="block max-w-32 truncate text-xs text-muted sm:max-w-48">{identity.roleLabel}</span>
+          <span className="block max-w-32 truncate text-sm text-[#1e2a4a] sm:max-w-48">{identity.roleLabel}</span>
         </span>
-        <span className="text-muted" aria-hidden>
+        <span className="text-[#1e2a4a]" aria-hidden>
           ▾
         </span>
         <span className="sr-only">Compte de {name}</span>

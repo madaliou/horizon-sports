@@ -31,7 +31,7 @@ export function PriceRow({
       <input type="hidden" name="id" value={id} />
       <div className="min-w-0">
         <p className="truncate">{label}</p>
-        {detail ? <p className="truncate text-xs text-muted">{detail}</p> : null}
+        {detail ? <p className="truncate text-sm text-[#1e2a4a]">{detail}</p> : null}
       </div>
       <label className="flex items-center gap-2 text-sm">
         <span className="sr-only">Montant de « {label} » en francs CFA</span>
@@ -43,7 +43,7 @@ export function PriceRow({
           aria-label={`Montant de ${label}`}
           className="h-11 w-full rounded-lg border border-line bg-background px-3 text-right text-sm tabular-nums"
         />
-        <span className="shrink-0 text-muted">F CFA</span>
+        <span className="shrink-0 text-[#1e2a4a]">F CFA</span>
       </label>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="active" defaultChecked={active} />

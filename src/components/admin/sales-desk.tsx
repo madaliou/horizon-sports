@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useRef, useState, type MouseEvent } from "react"
+import { useRef, useState, type CSSProperties, type MouseEvent } from "react"
 
 import { formatXof } from "@/lib/money"
 import type { SaleEntry, SalesLine } from "@/modules/admin/sales"
@@ -31,20 +31,44 @@ export function SalesDesk({
 
   return (
     <div className="mt-6 flex flex-col gap-3">
-      <ul className="dash-cards grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-5">
+      <ul className="dash-cards grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {figures.map((figure) => {
           const tone = toneFor(figure.id, figure.label)
+          const hero = figure.id === "total"
+          const selectable = figure.id !== "sales"
+          const pressed = figure.id === "total" ? active === "all" : active === figure.id
+          const body = (
+            <>
+              <span className="mb-3 block h-1 w-12 rounded-full" style={{ background: tone.accent }} />
+              <span className="text-sm font-medium">{figure.label}</span>
+              <span className="mt-2 block font-display text-3xl tracking-tight tabular-nums md:text-4xl">{figure.value}</span>
+              <span className="mt-2 block text-sm leading-6">{figure.hint}</span>
+            </>
+          )
+          const cardClass = `dash-tile flex h-full w-full flex-col rounded-2xl px-5 py-5 text-left shadow-[0_20px_44px_-28px_rgba(30,42,74,0.55)] ${pressed ? "ring-2 ring-[#c9a44a] ring-offset-2 ring-offset-[#f6f1e7]" : ""}`
+          const tileStyle = {
+            color: tone.ink,
+            "--dash-fill": tone.fill,
+            "--dash-wash": tone.wash,
+            "--dash-accent": tone.accent,
+          } as CSSProperties
           return (
-            <li key={figure.id} className={`relative overflow-hidden rounded-2xl px-4 pb-4 pt-5 shadow-[0_16px_40px_-28px_rgba(30,42,74,0.45)] ring-1 ring-[#1e2a4a]/8 ${figure.id === "total" ? "admin-sheen" : ""}`} style={{ background: tone.wash }}>
-              <span className="absolute inset-x-0 top-0 block h-1" style={{ background: tone.accent }} />
-              <div className="relative z-10">
-                <p className="flex items-center gap-2 text-sm font-medium leading-snug text-[#1e2a4a]">
-                  <span className="size-2 shrink-0 rounded-full" style={{ background: tone.accent }} />
-                  {figure.label}
-                </p>
-                <p className="mt-2 font-display text-2xl text-[#1e2a4a] tabular-nums sm:text-3xl">{figure.value}</p>
-                <p className="mt-1 text-sm text-[#1c1915]/70">{figure.hint}</p>
-              </div>
+            <li key={figure.id} className={hero ? "sm:col-span-2 xl:col-span-1" : undefined}>
+              {selectable ? (
+                <button
+                  type="button"
+                  aria-pressed={pressed}
+                  onClick={() => setActive(figure.id === "total" || active === figure.id ? "all" : figure.id)}
+                  className={`cursor-pointer ${cardClass}`}
+                  style={tileStyle}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div className={cardClass} style={tileStyle}>
+                  {body}
+                </div>
+              )}
             </li>
           )
         })}
@@ -53,19 +77,20 @@ export function SalesDesk({
       <div className="grid gap-3 lg:grid-cols-5">
         <section className="order-2 rounded-2xl bg-[#fffdf8] p-4 shadow-[0_16px_40px_-28px_rgba(30,42,74,0.55)] ring-1 ring-[#1e2a4a]/8 lg:col-span-3">
           <h2 className="font-display text-xl text-[#1e2a4a]">Encaissements</h2>
-          <p className="mt-1 text-xs text-[#6b645c]">{current ? current.label : "Chaque ligne est une activité"}</p>
-          <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+          <p className="mt-1 text-sm text-[#1e2a4a]">{current ? current.label : "Chaque ligne est une activité"}</p>
+          <ul className="dash-legend mt-3 flex flex-wrap gap-x-3 gap-y-1">
             {ordered.map((line) => {
               const on = !current || current.id === line.id
+              const tone = toneFor(line.id, line.label)
               return (
                 <li key={line.id}>
                   <button
                     type="button"
                     aria-pressed={current?.id === line.id}
                     onClick={() => setActive(current?.id === line.id ? "all" : line.id)}
-                    className={`flex cursor-pointer items-center gap-1.5 text-xs ${on ? "text-[#1e2a4a]" : "text-[#6b645c]"}`}
+                    className={`flex cursor-pointer items-center gap-1.5 text-sm ${on ? "text-[#1e2a4a]" : "text-[#1e2a4a]/70"}`}
                   >
-                    <span className="size-2 shrink-0 rounded-full" style={{ background: toneFor(line.id, line.label).accent, opacity: on ? 1 : 0.35 }} />
+                    <span className="dash-dot size-2 shrink-0 rounded-full" style={{ background: tone.accent, opacity: on ? 1 : 0.35, "--dash-accent": tone.accent } as CSSProperties} />
                     <span className="max-w-36 truncate">{line.label}</span>
                   </button>
                 </li>
@@ -86,7 +111,7 @@ export function SalesDesk({
         </section>
         <section className="order-1 rounded-2xl bg-[#fffdf8] p-4 shadow-[0_16px_40px_-28px_rgba(30,42,74,0.55)] ring-1 ring-[#1e2a4a]/8 lg:col-span-2">
           <h2 className="font-display text-xl text-[#1e2a4a]">Activités</h2>
-          <p className="mt-1 text-xs text-[#6b645c]">Montant, détail et part du total.</p>
+          <p className="mt-1 text-sm text-[#1e2a4a]">Montant, détail et part du total.</p>
           <ul className="mt-3 flex flex-col">
             {[...lines].sort((a, b) => rankActivity(a.id) - rankActivity(b.id)).map((line) => {
               const pressed = active === line.id
@@ -102,14 +127,14 @@ export function SalesDesk({
                     style={pressed ? { background: tone.wash } : undefined}
                   >
                     <span className="flex items-baseline justify-between gap-3">
-                      <span className={`text-sm ${pressed ? "text-[#1e2a4a]" : ""}`}>{line.label}</span>
+                      <span className="text-base text-[#1e2a4a]">{line.label}</span>
                       <span className="shrink-0 font-display text-lg tabular-nums">{formatXof(line.amount)} F CFA</span>
                     </span>
-                    <span className="mt-0.5 flex items-center justify-between gap-3 text-xs text-[#6b645c]">
+                    <span className="mt-0.5 flex items-center justify-between gap-3 text-sm text-[#1e2a4a]">
                       <span>{line.detail}</span>
                       <span className="tabular-nums">{part} %</span>
                     </span>
-                    <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-[#e7e1d6]">
+                    <span className="dash-meter mt-1.5 block h-1 overflow-hidden rounded-full bg-[#e7e1d6]" style={{ "--dash-accent": tone.accent } as CSSProperties}>
                       <span className="block h-full rounded-full" style={{ width: `${part}%`, background: tone.accent }} />
                     </span>
                   </button>
@@ -123,7 +148,7 @@ export function SalesDesk({
       <section className="rounded-2xl bg-[#fffdf8] p-4 shadow-[0_16px_40px_-28px_rgba(30,42,74,0.55)] ring-1 ring-[#1e2a4a]/8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-xl text-[#1e2a4a]">{current?.label ?? "Toutes les ventes"}</h2>
-          <p className="text-sm text-[#6b645c]">
+          <p className="text-sm text-[#1e2a4a]">
             {shown.length === 0 ? "Aucune ligne" : `${shown.length} ligne${shown.length > 1 ? "s" : ""} · ${formatXof(shownTotal)} F CFA`}
             {current ? (
               <button type="button" onClick={() => setActive("all")} className="ml-3 cursor-pointer text-[#1e2a4a] underline decoration-[#c9a44a] underline-offset-4">
@@ -133,7 +158,7 @@ export function SalesDesk({
           </p>
         </div>
         {shown.length === 0 ? (
-          <p className="mt-4 text-sm text-[#6b645c]">Aucune vente sur cette période.</p>
+          <p className="mt-4 text-base text-[#1e2a4a]">Aucune vente sur cette période.</p>
         ) : (
           <ul className="mt-2">
             {shown.map((entry) => {
@@ -141,9 +166,9 @@ export function SalesDesk({
               const tone = toneFor(entry.line, activity?.label ?? "")
               return (
               <li key={entry.id} className="grid gap-1 border-t border-[#1e2a4a]/10 border-l-4 py-3 pl-3 transition-colors hover:bg-[#f6f1e7] sm:grid-cols-[9.5rem_1fr_auto] sm:items-center sm:gap-4" style={{ borderLeftColor: tone.accent }}>
-                <p className="text-xs text-[#6b645c]">{entry.when}</p>
+                <p className="text-sm text-[#1e2a4a]">{entry.when}</p>
                 <div className="min-w-0">
-                  <p className="text-xs" style={{ color: tone.accent }}>{activity?.label}</p>
+                  <p className="text-sm text-[#1e2a4a]">{activity?.label}</p>
                   {entry.href ? (
                     <Link href={entry.href} className="font-medium text-[#1e2a4a] underline decoration-[#c9a44a] underline-offset-4">
                       {entry.title}
@@ -151,7 +176,7 @@ export function SalesDesk({
                   ) : (
                     <p className="font-medium text-[#1e2a4a]">{entry.title}</p>
                   )}
-                  <p className="text-sm text-[#6b645c]">{entry.note}</p>
+                  <p className="text-base text-[#1e2a4a]">{entry.note}</p>
                 </div>
                 <p className="font-display text-xl text-[#1e2a4a] tabular-nums sm:text-right">{formatXof(entry.amount)} F CFA</p>
               </li>
@@ -164,23 +189,25 @@ export function SalesDesk({
   )
 }
 
-const tones: Record<string, { wash: string; accent: string }> = {
-  total: { wash: "#eef1f7", accent: "#1e2a4a" },
-  sales: { wash: "#f8f4e8", accent: "#c9a44a" },
-  restaurant: { wash: "#fbf6ea", accent: "#c9a44a" },
-  bar: { wash: "#fbf3ee", accent: "#c17a55" },
-  gym: { wash: "#f1f5f6", accent: "#6e8b90" },
-  pool: { wash: "#f0f6f8", accent: "#6f9bb0" },
+type Tone = { fill: string; ink: string; wash: string; accent: string }
+
+const tones: Record<string, Tone> = {
+  total: { fill: "#d4deec", ink: "#1e2a4a", wash: "#e8edf5", accent: "#2c4060" },
+  sales: { fill: "#f0e4b8", ink: "#1e2a4a", wash: "#f8f1dc", accent: "#c9a44a" },
+  restaurant: { fill: "#f3e6c4", ink: "#1e2a4a", wash: "#f7efd8", accent: "#c9a44a" },
+  bar: { fill: "#f4dcd4", ink: "#1e2a4a", wash: "#f8ebe6", accent: "#c17a55" },
+  gym: { fill: "#d5e6e4", ink: "#1e2a4a", wash: "#e6f2f1", accent: "#4a8a86" },
+  pool: { fill: "#d2e6ee", ink: "#1e2a4a", wash: "#e4f1f6", accent: "#4a8aa0" },
 }
 
-function toneFor(id: string, label: string) {
+function toneFor(id: string, label: string): Tone {
   if (tones[id]) return tones[id]
   const name = label.toLowerCase()
-  if (name.includes("moins grand")) return { wash: "#f4f7f0", accent: "#8aa56a" }
-  if (name.includes("foot")) return { wash: "#f1f7f2", accent: "#6f9a72" }
-  if (name.includes("tennis")) return { wash: "#f8f5ee", accent: "#b5a06a" }
-  if (name.includes("basket")) return { wash: "#f8f3ee", accent: "#c4896a" }
-  return { wash: "#fffdf8", accent: "#c9a44a" }
+  if (name.includes("moins grand")) return { fill: "#e4edc8", ink: "#1e2a4a", wash: "#eef3e0", accent: "#7a9a4a" }
+  if (name.includes("foot")) return { fill: "#d4e8d8", ink: "#1e2a4a", wash: "#e4f0e8", accent: "#4a8a5c" }
+  if (name.includes("tennis")) return { fill: "#eee6c4", ink: "#1e2a4a", wash: "#f4efd8", accent: "#b5a06a" }
+  if (name.includes("basket")) return { fill: "#f3ddd0", ink: "#1e2a4a", wash: "#f8ebe4", accent: "#c4896a" }
+  return { fill: "#e8ece4", ink: "#1e2a4a", wash: "#eef1e8", accent: "#c9a44a" }
 }
 
 function rankActivity(id: string) {
@@ -197,7 +224,7 @@ function Trend({ series }: { series: { id: string; label: string; detail: string
   const padX = 28
   const padY = 28
   const times = [...new Set(series.flatMap((line) => line.entries.map((entry) => entry.at)))].sort((a, b) => a - b)
-  if (times.length === 0) return <p className="mt-8 text-sm text-[#6b645c]">Aucune vente sur cette période.</p>
+  if (times.length === 0) return <p className="mt-8 text-base text-[#1e2a4a]">Aucune vente sur cette période.</p>
 
   const span = times[times.length - 1] - times[0]
   const label = (at: number) => (span > 36 * 60 * 60 * 1000 ? dayFormat.format(at) : hourFormat.format(at))
@@ -300,7 +327,7 @@ function Trend({ series }: { series: { id: string; label: string; detail: string
             )),
         )}
         {times.map((at) => (
-          <text key={at} x={xOf(at)} y={height - 8} textAnchor="middle" fill="#6b645c" fontSize="11">
+          <text key={at} x={xOf(at)} y={height - 8} textAnchor="middle" fill="#1e2a4a" fontSize="13">
             {label(at)}
           </text>
         ))}

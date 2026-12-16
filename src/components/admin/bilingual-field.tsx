@@ -20,7 +20,7 @@ export function BilingualField({
     <fieldset className="grid gap-3 sm:grid-cols-2">
       <legend className="mb-1 text-sm font-medium">{title}</legend>
       <label className={label}>
-        <span className="text-xs tracking-[0.12em] text-muted uppercase">Français</span>
+        <span className="text-sm tracking-[0.12em] text-[#1e2a4a] uppercase">Français</span>
         {rows ? (
           <textarea name={name} rows={rows} required={required} defaultValue={fr} lang="fr" className={`${field} py-2`} />
         ) : (
@@ -28,7 +28,7 @@ export function BilingualField({
         )}
       </label>
       <label className={label}>
-        <span className="text-xs tracking-[0.12em] text-muted uppercase">English</span>
+        <span className="text-sm tracking-[0.12em] text-[#1e2a4a] uppercase">English</span>
         {rows ? (
           <textarea name={`${name}En`} rows={rows} defaultValue={en} lang="en" placeholder={fr ? "Reprend le français si vide" : undefined} className={`${field} py-2`} />
         ) : (

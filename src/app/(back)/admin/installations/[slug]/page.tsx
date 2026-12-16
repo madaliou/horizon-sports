@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
 import { AdminHeading } from "@/components/admin/admin-frame"
+import { ConfirmAction } from "@/components/site-dialog"
 import { formatXof } from "@/lib/money"
 import { requirePagePermission } from "@/lib/auth/session"
 import { clockLabel, dayName, getAdminFacility } from "@/modules/facilities/admin"
@@ -66,14 +67,13 @@ async function Editor({ params }: { params: Params }) {
                 <span>
                   {dayName(slot.dayOfWeek)} · {clockLabel(slot.opensAt)} – {clockLabel(slot.closesAt)}
                 </span>
-                <form action={removeSchedule}>
-                  <input type="hidden" name="facilityId" value={facility.id} />
-                  <input type="hidden" name="slug" value={facility.slug} />
-                  <input type="hidden" name="id" value={slot.id} />
-                  <button type="submit" className="text-muted underline decoration-line underline-offset-4">
-                    Retirer
-                  </button>
-                </form>
+                <ConfirmAction
+                  action={removeSchedule}
+                  fields={{ facilityId: facility.id, slug: facility.slug, id: slot.id }}
+                  trigger="Retirer"
+                  title="Retirer l’horaire"
+                  text={`Retirer ${dayName(slot.dayOfWeek)} · ${clockLabel(slot.opensAt)} – ${clockLabel(slot.closesAt)} ?`}
+                />
               </li>
             ))}
           </ul>
@@ -96,14 +96,13 @@ async function Editor({ params }: { params: Params }) {
                   <span className="text-muted"> · {formatXof(price.amount)} F CFA</span>
                   {price.active ? "" : " · inactif"}
                 </span>
-                <form action={removePrice}>
-                  <input type="hidden" name="facilityId" value={facility.id} />
-                  <input type="hidden" name="slug" value={facility.slug} />
-                  <input type="hidden" name="id" value={price.id} />
-                  <button type="submit" className="text-muted underline decoration-line underline-offset-4">
-                    Retirer
-                  </button>
-                </form>
+                <ConfirmAction
+                  action={removePrice}
+                  fields={{ facilityId: facility.id, slug: facility.slug, id: price.id }}
+                  trigger="Retirer"
+                  title="Retirer le tarif"
+                  text={`Retirer « ${price.label} » (${formatXof(price.amount)} F CFA) ?`}
+                />
               </li>
             ))}
           </ul>
