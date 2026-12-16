@@ -43,7 +43,7 @@ export async function placeServiceOrder(input: PlaceOrderInput): Promise<PlaceOr
 
   const lines = new Map<string, { name: string; kind: ServiceItemKind; quantity: number; unitAmount: number }>()
   for (const line of parsed.data.items) {
-    const quoted = quoteMenuItem(line.name)
+    const quoted = await quoteMenuItem(line.name)
     if (!quoted) return { ok: false, error: "invalid" }
     const current = lines.get(quoted.name)
     const quantity = (current?.quantity ?? 0) + line.quantity
