@@ -110,20 +110,20 @@ export function OrderTray({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1c1915]/45 md:items-center md:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1e2a4a]/55 md:items-center md:p-6" onClick={onClose}>
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="order-title"
         onClick={(event) => event.stopPropagation()}
-        className="flex h-[100dvh] w-full max-w-lg flex-col overflow-hidden bg-[#fffdf8] md:h-auto md:max-h-[min(42rem,92dvh)] md:rounded-3xl md:shadow-[0_24px_60px_rgba(28,25,21,0.28)]"
+        className="flex h-[100dvh] w-full max-w-lg flex-col overflow-hidden bg-[#fffdf8] shadow-[0_40px_90px_-28px_rgba(30,42,74,0.6)] md:h-auto md:max-h-[min(42rem,92dvh)] md:rounded-[1.75rem]"
       >
         <span className="block h-1 shrink-0 bg-[#c9a44a]" />
-        <div className="flex items-center justify-between gap-4 px-5 pt-4">
-          <h2 id="order-title" className="font-display text-2xl tracking-tight text-[#1e2a4a]">
+        <div className="flex items-center justify-between gap-4 px-6 pt-5 md:px-7">
+          <h2 id="order-title" className="font-display text-3xl tracking-tight text-[#1e2a4a]">
             {copy.basket}
           </h2>
-          <button type="button" onClick={onClose} className="grid size-11 cursor-pointer place-items-center rounded-full text-sm text-[#5c6478]">
+          <button type="button" onClick={onClose} className="inline-flex h-11 cursor-pointer items-center rounded-full bg-[#f6f1e7] px-4 text-base text-[#1e2a4a]">
             {copy.close}
           </button>
         </div>

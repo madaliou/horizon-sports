@@ -12,6 +12,7 @@ const NAV: { href: string; label: string; icon: AdminIconName; exact?: boolean; 
   { href: "/admin/complexe", icon: "complexe", label: "Le complexe", permission: "settings.manage" },
   { href: "/admin/installations", icon: "installations", label: "Installations", permission: "settings.manage" },
   { href: "/admin/tarifs", icon: "tarifs", label: "Tarifs", permission: "settings.manage" },
+  { href: "/admin/carte", icon: "carte", label: "Gestion menu", permission: "product.manage" },
   { href: "/admin/caisse", icon: "caisse", label: "Caisse", permission: "order.manage" },
   { href: "/admin/service", icon: "service", label: "Service", permission: "order.manage" },
   { href: "/admin/cuisine", icon: "cuisine", label: "Cuisine", permission: "order.manage" },
@@ -52,7 +53,7 @@ export function AdminHeading({ title, lede }: { title: string; lede?: string }) 
     <header className="mb-8 max-w-2xl">
       <span className="block h-1 w-12 rounded-full bg-[#c9a44a]" />
       <h1 className="mt-4 font-display text-4xl leading-none text-[#1e2a4a]">{title}</h1>
-      {lede ? <p className="mt-3 text-[#6b645c]">{lede}</p> : null}
+      {lede ? <p className="mt-3 text-base leading-7 text-[#1e2a4a]">{lede}</p> : null}
     </header>
   )
 }

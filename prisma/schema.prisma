@@ -1028,6 +1028,61 @@ model Product {
   @@index([supplierId], map: "Product_supplierId_fkey")
 }
 
+enum MenuPart {
+  RESTAURANT
+  BAR
+}
+
+enum MenuBlock {
+  FAMILY
+  SIDES
+  DRINKS
+}
+
+model MenuSection {
+  id           String     @id @default(cuid())
+  part         MenuPart
+  block        MenuBlock
+  code         String     @unique @db.VarChar(40)
+  house        String?    @db.VarChar(40)
+  houseTitleFr String     @default("") @db.VarChar(120)
+  houseTitleEn String     @default("") @db.VarChar(120)
+  houseTextFr  String     @default("") @db.VarChar(255)
+  houseTextEn  String     @default("") @db.VarChar(255)
+  titleFr      String     @db.VarChar(120)
+  titleEn      String     @db.VarChar(120)
+  textFr       String     @default("") @db.VarChar(255)
+  textEn       String     @default("") @db.VarChar(255)
+  cover        String     @default("") @db.VarChar(180)
+  wide         Boolean    @default(false)
+  heading      Boolean    @default(true)
+  split        Boolean    @default(false)
+  sortOrder    Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  items        MenuItem[]
+
+  @@index([part, sortOrder])
+}
+
+model MenuItem {
+  id        String      @id @default(cuid())
+  sectionId String
+  nameFr    String      @db.VarChar(180)
+  nameEn    String      @db.VarChar(180)
+  detailFr  String      @default("") @db.VarChar(255)
+  detailEn  String      @default("") @db.VarChar(255)
+  price     Int
+  image     String      @db.VarChar(180)
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  section   MenuSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@index([sectionId, sortOrder])
+  @@index([nameFr])
+}
+
 model RestaurantTable {
   id        String      @id @default(cuid())
   number    String      @unique @db.VarChar(20)

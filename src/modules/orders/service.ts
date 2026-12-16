@@ -6,7 +6,7 @@ import { connection } from "next/server"
 import type { ServiceItemKind, ServiceTicketStatus } from "@prisma/client"
 import { z } from "zod"
 
-import { quoteMenuItem } from "@/content/carte"
+import { quoteMenuItem } from "@/modules/menu/board"
 import { prisma } from "@/lib/prisma"
 import { cancelTrackedDrinks, confirmTrackedDrinks } from "@/modules/stock/service"
 
@@ -43,7 +43,7 @@ export async function placeServiceOrder(input: PlaceOrderInput): Promise<PlaceOr
 
   const lines = new Map<string, { name: string; kind: ServiceItemKind; quantity: number; unitAmount: number }>()
   for (const line of parsed.data.items) {
-    const quoted = quoteMenuItem(line.name)
+    const quoted = await quoteMenuItem(line.name)
     if (!quoted) return { ok: false, error: "invalid" }
     const current = lines.get(quoted.name)
     const quantity = (current?.quantity ?? 0) + line.quantity
