@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { Suspense } from "react"
 
 import { MenuDesk } from "@/components/admin/menu-desk"
@@ -31,12 +32,14 @@ async function MenuAdmin({ searchParams }: { searchParams: SearchParams }) {
   }
   return (
     <div className="mx-auto w-full max-w-[90rem]">
-      <header className="mb-8 text-center">
-        <span className="mx-auto block h-1 w-12 rounded-full bg-[#c9a44a]" />
-        <h1 className="mt-4 font-display text-4xl leading-none text-[#1e2a4a]">Menu</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-[#2c3344]">
-          Comme sur le menu public : une photo par famille, des photos rondes pour les accompagnements, et les boissons en liste. L’anglais se remplit tout seul.
-        </p>
+      <header className="mb-6">
+        <span className="block h-1 w-12 rounded-full bg-[#c9a44a]" />
+        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h1 className="font-display text-4xl leading-none text-[#1e2a4a]">Menu</h1>
+          <Link href="/menu" className="text-base text-[#1e2a4a] underline decoration-[#c9a44a] underline-offset-4">
+            Voir le menu
+          </Link>
+        </div>
       </header>
       <MenuDesk part={part} sections={sections} houses={houses} />
     </div>
