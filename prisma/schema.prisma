@@ -1028,6 +1028,17 @@ model Product {
   @@index([supplierId], map: "Product_supplierId_fkey")
 }
 
+enum MenuPart {
+  RESTAURANT
+  BAR
+}
+
+enum MenuBlock {
+  FAMILY
+  SIDES
+  DRINKS
+}
+
 model MenuSection {
   id           String     @id @default(cuid())
   part         MenuPart

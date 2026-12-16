@@ -77,7 +77,7 @@ export function ConfirmAction({
   cancelLabel = "Annuler",
   triggerClassName = "cursor-pointer text-sm text-[#9b2c2c] underline decoration-[#eadfb4] underline-offset-4",
 }: {
-  action: (formData: FormData) => unknown
+  action: (formData: FormData) => void | Promise<void>
   fields: Record<string, string>
   trigger: string
   title: string
