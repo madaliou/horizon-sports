@@ -85,9 +85,10 @@ export async function loginAccount(input: LoginInput, meta: RequestMeta): Promis
     throw new AppError("Compte temporairement bloqué. Réessayez plus tard.", 429)
   }
 
+  const failedBefore = user.lockedUntil ? 0 : user.failedLoginCount
   const valid = await verifyPassword(user.passwordHash, input.password)
   if (!valid) {
-    const failedLoginCount = user.failedLoginCount + 1
+    const failedLoginCount = failedBefore + 1
     const lockedUntil =
       failedLoginCount >= LOGIN_LOCK_THRESHOLD
         ? new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60 * 1000)

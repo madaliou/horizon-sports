@@ -37,9 +37,10 @@ export async function changeOwnPassword(_state: PasswordState, formData: FormDat
   const now = new Date()
   if (user.lockedUntil && user.lockedUntil > now) return { error: "locked" }
 
+  const failedBefore = user.lockedUntil ? 0 : user.failedLoginCount
   // Même protection que la connexion : un mot de passe actuel faux compte comme un échec.
   if (!(await verifyPassword(user.passwordHash, current))) {
-    const failedLoginCount = user.failedLoginCount + 1
+    const failedLoginCount = failedBefore + 1
     const lockedUntil =
       failedLoginCount >= LOGIN_LOCK_THRESHOLD ? new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60 * 1000) : null
     await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount, lockedUntil } })
