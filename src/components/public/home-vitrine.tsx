@@ -111,6 +111,7 @@ export function HomeFrame({
             <ModelCard
               href={pitches.length > 0 ? `${href("/")}?terrain=${pitch.slug}#reserver` : journeyHref(href, pitch.path)}
               title={pitch.name}
+              path={pitch.path}
               text={t.prices.slot}
               lines={pitch.lines}
               empty={pitches.length > 0 ? t.prices.missing : undefined}
@@ -126,6 +127,7 @@ export function HomeFrame({
             <ModelCard
               href={journeyHref(href, mode.path)}
               title={mode.title}
+              path={mode.path}
               text={mode.text}
               lines={modes?.find((item) => item.path === mode.path)?.lines ?? []}
               empty={modes ? t.prices.missing : undefined}
@@ -144,9 +146,21 @@ export function HomeFrame({
   )
 }
 
+function cardTone(path: string, title: string) {
+  const name = `${path} ${title}`.toLowerCase()
+  if (name.includes("piscine")) return { fill: "bg-[#dceef4]", bar: "bg-[#5a96aa]", border: "border-[#5a96aa]/25", hover: "hover:bg-[#e8f4f8]" }
+  if (name.includes("salle-de-gym") || name.includes("gym")) return { fill: "bg-[#dceae8]", bar: "bg-[#5a908c]", border: "border-[#5a908c]/25", hover: "hover:bg-[#e8f3f2]" }
+  if (name.includes("petit-terrain") || name.includes("moins grand")) return { fill: "bg-[#e8f0d4]", bar: "bg-[#86a45c]", border: "border-[#86a45c]/25", hover: "hover:bg-[#f1f6e4]" }
+  if (name.includes("football") || name.includes("foot")) return { fill: "bg-[#dceee2]", bar: "bg-[#5a9070]", border: "border-[#5a9070]/25", hover: "hover:bg-[#e8f4ec]" }
+  if (name.includes("tennis")) return { fill: "bg-[#f3edd4]", bar: "bg-[#b8a46e]", border: "border-[#b8a46e]/25", hover: "hover:bg-[#f8f4e4]" }
+  if (name.includes("basket")) return { fill: "bg-[#f4e4d8]", bar: "bg-[#c49474]", border: "border-[#c49474]/25", hover: "hover:bg-[#f8eee8]" }
+  return { fill: "bg-[#f6f1e7]", bar: "bg-[#c9a44a]", border: "border-[#c9a44a]/30", hover: "hover:bg-[#fffdf8]" }
+}
+
 function ModelCard({
   href,
   title,
+  path,
   text,
   lines,
   empty,
@@ -155,18 +169,20 @@ function ModelCard({
 }: {
   href: string
   title: string
+  path: string
   text: string
   lines: { label: string; amount: number }[]
   empty?: string
   action: string
   currency: string
 }) {
+  const tone = cardTone(path, title)
   return (
     <Link
       href={href}
-      className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#c9a44a]/30 bg-[#f6f1e7] text-[#1e2a4a] transition duration-300 hover:-translate-y-1 hover:border-[#c9a44a] hover:bg-[#fff] hover:shadow-[0_24px_48px_-28px_rgba(201,164,74,0.55)]"
+      className={`group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border ${tone.border} ${tone.fill} text-[#1e2a4a] transition duration-300 hover:-translate-y-1 hover:border-[#c9a44a] ${tone.hover} hover:shadow-[0_24px_48px_-28px_rgba(201,164,74,0.55)]`}
     >
-      <span className="block h-1 w-full bg-[#c9a44a]" />
+      <span className={`block h-1 w-full ${tone.bar}`} />
       <span className="block px-6 pt-5 font-display text-2xl leading-tight tracking-tight text-[#1e2a4a] md:text-3xl">{title}</span>
       <span className="flex flex-1 flex-col px-6 pt-1 pb-6">
         <p className="pb-2 text-base leading-6 text-[#1e2a4a]">{text}</p>
