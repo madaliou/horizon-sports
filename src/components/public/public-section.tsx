@@ -19,7 +19,7 @@ export function PublicSection({
         <span className="block h-1 w-14 bg-[#c9a44a]" />
         {eyebrow ? <p className="mt-4 text-[11px] tracking-[0.22em] text-[#c9a44a] uppercase">{eyebrow}</p> : null}
         <h1 className={`mt-3 font-display tracking-tight text-[#1e2a4a] ${compact ? "text-3xl md:text-6xl" : "text-4xl md:text-6xl"}`}>{title}</h1>
-        {lede ? <p className={`mt-3 max-w-2xl text-[#5c6478] md:mt-4 ${compact ? "text-base leading-6 md:text-lg md:leading-7" : "text-lg leading-7"}`}>{lede}</p> : null}
+        {lede ? <p className={`mt-3 max-w-2xl text-[#1e2a4a]/75 md:mt-4 ${compact ? "text-base leading-6 md:text-lg md:leading-7" : "text-lg leading-7"}`}>{lede}</p> : null}
       </header>
       <div className={compact ? "mt-6 md:mt-12" : "mt-12"}>{children}</div>
     </article>

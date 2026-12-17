@@ -27,7 +27,7 @@ async function ContactBody() {
   return (
     <PublicSection eyebrow={t.contact.eyebrow} title={t.contact.title}>
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-3xl bg-[#2c4060] px-6 py-8 text-[#f6edd0]">
+        <div className="rounded-3xl bg-[#3b6ba8] px-6 py-8 text-[#fffdf8]">
           {published ? (
             <address className="flex flex-col gap-2 text-lg not-italic leading-8">
               {lines.length > 0 ? <p>{lines.join(", ")}</p> : null}
@@ -41,7 +41,7 @@ async function ContactBody() {
         <div className="flex flex-col justify-between rounded-3xl border border-[#1e2a4a]/10 bg-[#fffdf8] px-6 py-8">
           <p className="text-lg leading-8 text-[#1c1915]">{t.home.subtitle}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={`${href("/")}#reserver`} className="inline-flex h-9 items-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0]">
+            <Link href={`${href("/")}#reserver`} className="inline-flex h-9 items-center rounded-lg bg-[#3b6ba8] px-4 text-sm text-[#fffdf8]">
               {t.nav.bookings}
             </Link>
             <Link href={href("/menu")} className="inline-flex h-9 items-center rounded-lg border border-[#1e2a4a]/15 px-4 text-sm text-[#1e2a4a]">

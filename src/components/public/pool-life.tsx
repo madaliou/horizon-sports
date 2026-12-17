@@ -36,7 +36,7 @@ export function PoolLife({
 }) {
   const byCode = new Map(offers.map((offer) => [offer.code, offer]))
   return (
-    <section id="acces" className="border-t border-[#2c4060]/10 pt-12">
+    <section id="acces" className="border-t border-[#3b6ba8]/10 pt-12">
       <span className="block h-1 w-14 bg-[#c9a44a]" />
       <p className="mt-4 text-[11px] tracking-[0.22em] text-[#1e2a4a] uppercase">{copy.eyebrow}</p>
       <h2 className="mt-2 font-display text-4xl tracking-tight text-[#1e2a4a] md:text-5xl">{copy.title}</h2>
@@ -48,7 +48,7 @@ export function PoolLife({
             <li key={offer.code}>
               <Link
                 href={journeyHref(offer.code)}
-                className="flex h-full flex-col rounded-2xl border border-[#2c4060]/10 bg-[#fffdf8] px-5 py-5 text-[#1e2a4a] transition hover:-translate-y-0.5 hover:border-[#c9a44a] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                className="flex h-full flex-col rounded-2xl border border-[#3b6ba8]/10 bg-[#fffdf8] px-5 py-5 text-[#1e2a4a] transition hover:-translate-y-0.5 hover:border-[#c9a44a] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <span className="text-base">{offer.name}</span>
                 <span className="mt-3 font-display text-3xl leading-none tracking-tight tabular-nums">
@@ -77,9 +77,9 @@ export function PoolLife({
                   <li key={scene.key}>
                     <Link
                       href={journeyHref(scene.offer)}
-                      className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-[#2c4060]/10 bg-[#fffdf8] text-[#1e2a4a] transition hover:-translate-y-1 hover:border-[#c9a44a] hover:shadow-[0_24px_48px_-28px_rgba(44,64,96,0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                      className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-[#3b6ba8]/10 bg-[#fffdf8] text-[#1e2a4a] transition hover:-translate-y-1 hover:border-[#c9a44a] hover:shadow-[0_24px_48px_-28px_rgba(59,107,168,0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                     >
-                      <span className="relative block aspect-[4/3] overflow-hidden bg-[#2c4060]">
+                      <span className="relative block aspect-[4/3] overflow-hidden bg-[#3b6ba8]">
                         <img
                           src={scene.image}
                           alt=""

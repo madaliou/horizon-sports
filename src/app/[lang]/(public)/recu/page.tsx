@@ -44,7 +44,7 @@ async function ReceiptBody({ searchParams }: { searchParams: Search }) {
             className="h-11 rounded-xl border border-[#1e2a4a]/15 bg-[#f6f1e7] px-3 text-[#1c1915] outline-none focus:border-[#1e2a4a]"
           />
         </label>
-        <button type="submit" className="h-10 self-start rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0]">
+        <button type="submit" className="h-10 self-start rounded-lg bg-[#3b6ba8] px-4 text-sm text-[#fffdf8]">
           {copy.submit}
         </button>
       </form>
@@ -59,7 +59,7 @@ async function ReceiptBody({ searchParams }: { searchParams: Search }) {
           </dl>
           <a
             href={`/api/recus/${receipt.reference}?lang=${lang}`}
-            className="mt-5 inline-flex h-10 items-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0]"
+            className="mt-5 inline-flex h-10 items-center rounded-lg bg-[#3b6ba8] px-4 text-sm text-[#fffdf8]"
           >
             {copy.download}
           </a>

@@ -59,7 +59,7 @@ export function CaveDesk({ articles, bons, moves }: { articles: CaveArticle[]; b
             const low = article.threshold > 0 && article.onHand < article.threshold
             return (
               <li key={article.id} className="overflow-hidden rounded-xl bg-[#fffdf8] ring-1 ring-[#1e2a4a]/10">
-                <span className={`block h-0.5 ${low ? "bg-[#c9a44a]" : "bg-[#1e2a4a]"}`} />
+                <span className={`block h-0.5 ${low ? "bg-[#c9a44a]" : "bg-[#3b6ba8]"}`} />
                 <div className="px-3 py-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -91,11 +91,11 @@ export function CaveDesk({ articles, bons, moves }: { articles: CaveArticle[]; b
       )}
 
       {proposal.length > 0 ? (
-        <form action={keepBon} className="mt-8 overflow-hidden rounded-2xl bg-[#1e2a4a] text-[#f6edd0]">
+        <form action={keepBon} className="mt-8 overflow-hidden rounded-2xl bg-[#3b6ba8] text-[#fffdf8]">
           <div className="flex flex-wrap items-end justify-between gap-3 px-4 py-4">
             <div>
               <h2 className="font-display text-2xl">À commander</h2>
-              <p className="text-sm text-[#f6edd0]/75">Ces boissons sont sous leur minimum.</p>
+              <p className="text-sm text-[#fffdf8]/90">Ces boissons sont sous leur minimum.</p>
             </div>
             <Commit label="Créer le bon" light />
           </div>
@@ -104,7 +104,7 @@ export function CaveDesk({ articles, bons, moves }: { articles: CaveArticle[]; b
               <li key={article.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <span>
                   <span className="block">{article.name}</span>
-                  <span className="text-xs text-[#f6edd0]/70">stock {article.onHand} · minimum {article.threshold}</span>
+                  <span className="text-xs text-[#fffdf8]/90">stock {article.onHand} · minimum {article.threshold}</span>
                 </span>
                 <span className="flex items-center gap-2">
                   <input type="hidden" name="productId" value={article.id} />
@@ -298,7 +298,7 @@ function Commit({ label, quiet = false, light = false }: { label: string; quiet?
           ? "h-8 cursor-pointer rounded-full bg-[#c9a44a] px-3 text-xs text-[#1e2a4a] disabled:cursor-wait"
           : quiet
             ? "h-8 cursor-pointer rounded-full px-3 text-xs text-[#1e2a4a] ring-1 ring-[#1e2a4a]/15 disabled:cursor-wait"
-            : "h-8 cursor-pointer rounded-full bg-[#1e2a4a] px-3 text-xs text-[#f6edd0] disabled:cursor-wait"
+            : "h-8 cursor-pointer rounded-full bg-[#3b6ba8] px-3 text-xs text-[#fffdf8] disabled:cursor-wait"
       }
     >
       {pending ? "…" : label}

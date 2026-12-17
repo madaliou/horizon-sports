@@ -150,7 +150,7 @@ export function OrderTray({
                         −
                       </button>
                       <span className="w-6 text-center text-base tabular-nums">{line.quantity}</span>
-                      <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full bg-[#1e2a4a] text-xl text-[#f6edd0]" onClick={() => change(line.name, 1)} aria-label={copy.add}>
+                      <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full bg-[#3b6ba8] text-xl text-[#fffdf8]" onClick={() => change(line.name, 1)} aria-label={copy.add}>
                         +
                       </button>
                     </span>
@@ -195,7 +195,7 @@ export function OrderTray({
                                 {formatXof(item.price)} {currency}
                               </span>
                             </span>
-                            <button type="button" onClick={() => addPick(item)} aria-label={copy.add} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[#1e2a4a] text-lg leading-none text-[#f6edd0]">
+                            <button type="button" onClick={() => addPick(item)} aria-label={copy.add} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[#3b6ba8] text-lg leading-none text-[#fffdf8]">
                               {current ? current.quantity : "+"}
                             </button>
                           </li>
@@ -233,7 +233,7 @@ export function OrderTray({
                 </span>
               </p>
               <p className="text-xs text-[#5c6478]">{copy.modelsNote}</p>
-              <button form="order-form" type="submit" disabled={pending || count === 0} className="mt-3 h-14 w-full cursor-pointer rounded-full bg-[#1e2a4a] text-base text-[#f6edd0] disabled:cursor-not-allowed disabled:opacity-60">
+              <button form="order-form" type="submit" disabled={pending || count === 0} className="mt-3 h-14 w-full cursor-pointer rounded-full bg-[#3b6ba8] text-base text-[#fffdf8] disabled:cursor-not-allowed disabled:opacity-60">
                 {pending ? copy.sending : copy.send}
               </button>
             </div>
@@ -249,7 +249,7 @@ function Filter({ pressed, onClick, children }: { pressed: boolean; onClick: () 
     <button
       type="button"
       onClick={onClick}
-      className={`h-11 cursor-pointer rounded-full px-4 text-base ${pressed ? "bg-[#1e2a4a] text-[#f6edd0]" : "border border-[#1e2a4a]/15 text-[#1e2a4a]"}`}
+      className={`h-11 cursor-pointer rounded-full px-4 text-base ${pressed ? "bg-[#3b6ba8] text-[#fffdf8]" : "border border-[#1e2a4a]/15 text-[#1e2a4a]"}`}
     >
       {children}
     </button>

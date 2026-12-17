@@ -59,7 +59,7 @@ export function HomeFrame({
   return (
     <>
     <section className="relative">
-      <div className="relative h-[28rem] md:h-[34rem]">
+      <div className="relative h-[30rem] md:h-[38rem]">
         <HeroStage
           slides={slides}
           fallback={brand.name}
@@ -71,30 +71,34 @@ export function HomeFrame({
       <div className="relative z-20 mx-auto -mt-12 w-full max-w-[90rem] px-5 md:-mt-16 md:px-8">{book}</div>
     </section>
 
+    <div className={`${places.length > 0 ? "mt-16" : ""} bg-[#f6f1e7]`}>
     {places.length > 0 ? (
-      <section className="mt-16 bg-[#f6f1e7] py-16 text-[#1e2a4a] md:py-20" aria-labelledby="lieux">
-        <div className="mx-auto w-full max-w-[90rem] px-5 md:px-8">
+      <section className="pt-16 text-[#1e2a4a] md:pt-20" aria-labelledby="lieux">
+        <div className="mx-auto w-full max-w-[90rem] px-5 pb-20 md:px-8 md:pb-24">
           <span className="block h-1 w-14 bg-[#c9a44a]" />
-          <h2 id="lieux" className="mt-4 font-display text-4xl tracking-tight">
+          <h2 id="lieux" className="mt-4 font-display text-4xl tracking-tight md:text-5xl">
             {t.facilities.title}
           </h2>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[#5c6478]">{t.home.lede}</p>
+          <p className="mt-3 max-w-2xl text-base leading-7 text-[#1e2a4a]/75 md:text-lg">{t.home.lede}</p>
           <PlaceGlobe className="mt-8" see={t.home.sheet} grid="grid-cols-2 lg:grid-cols-4" cards={places} />
         </div>
       </section>
     ) : null}
 
-    <section className="bg-[#2c4060] py-16 text-[#f6edd0] md:py-20" aria-labelledby="tarifs-vitrine">
-      <div className="mx-auto w-full max-w-[90rem] px-5 md:px-8">
+    <section
+      className={`relative z-20 mx-auto w-full max-w-[90rem] px-5 pb-8 text-[#1e2a4a] md:px-8 md:pb-10 ${places.length > 0 ? "-mt-12 md:-mt-16" : "pt-16 md:pt-20"}`}
+      aria-labelledby="tarifs-vitrine"
+    >
+      <div className="rounded-[2rem] border border-[#c9a44a]/30 bg-[#fffdf8] px-4 py-8 shadow-[0_24px_48px_-32px_rgba(201,164,74,0.4)] md:px-8 md:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="block h-1 w-14 bg-[#c9a44a]" />
-          <p className="mt-4 text-[11px] tracking-[0.22em] text-[#fffdf8]/80 uppercase">{t.prices.modelsEyebrow}</p>
-          <h2 id="tarifs-vitrine" className="mt-2 font-display text-4xl tracking-tight text-[#fffdf8]">
+          <p className="mt-4 text-xs tracking-[0.22em] text-[#c9a44a] uppercase">{t.prices.modelsEyebrow}</p>
+          <h2 id="tarifs-vitrine" className="mt-2 font-display text-4xl tracking-tight text-[#1e2a4a] md:text-5xl">
             {t.prices.modelsTitle}
           </h2>
         </div>
-        <Link href={href("/tarifs")} className="text-sm text-[#fffdf8] underline decoration-[#c9a44a] underline-offset-4 hover:text-[#f6edd0]">
+        <Link href={href("/tarifs")} className="text-base text-[#1e2a4a] underline decoration-[#c9a44a] underline-offset-4 hover:text-[#3b6ba8]">
           {t.nav.prices} →
         </Link>
       </div>
@@ -133,6 +137,7 @@ export function HomeFrame({
       </ul>
       </div>
     </section>
+    </div>
 
     <LifeMarks />
     </>
@@ -159,7 +164,7 @@ function ModelCard({
   return (
     <Link
       href={href}
-      className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#c9a44a]/30 bg-[#fffdf8] text-[#1e2a4a] transition duration-300 hover:-translate-y-1 hover:border-[#c9a44a] hover:shadow-[0_24px_48px_-28px_rgba(201,164,74,0.55)]"
+      className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#c9a44a]/30 bg-[#f6f1e7] text-[#1e2a4a] transition duration-300 hover:-translate-y-1 hover:border-[#c9a44a] hover:bg-[#fff] hover:shadow-[0_24px_48px_-28px_rgba(201,164,74,0.55)]"
     >
       <span className="block h-1 w-full bg-[#c9a44a]" />
       <span className="block px-6 pt-5 font-display text-2xl leading-tight tracking-tight text-[#1e2a4a] md:text-3xl">{title}</span>

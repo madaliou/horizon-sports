@@ -43,7 +43,7 @@ export function HeroStage({
 
   return (
     <div
-      className="absolute inset-0 overflow-hidden bg-[#2c4060]"
+      className="absolute inset-0 overflow-hidden bg-[#3b6ba8]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -65,19 +65,39 @@ export function HeroStage({
                 className="h-full w-full"
                 style={{
                   backgroundImage:
-                    "radial-gradient(90% 80% at 70% 15%, rgba(246,237,208,0.18), transparent 55%), linear-gradient(160deg, #3d5680, #2c4060 70%)",
+                    "radial-gradient(90% 80% at 70% 15%, rgba(246,237,208,0.22), transparent 55%), linear-gradient(160deg, #5486bc, #3b6ba8 70%)",
                 }}
               />
             )}
           </div>
         ))}
       </div>
+      <span className="pointer-events-none absolute inset-0 bg-[#1e2a4a]/20" aria-hidden />
+      <span className="pointer-events-none absolute inset-y-0 left-0 w-[70%] bg-gradient-to-r from-[#1e2a4a]/45 to-transparent md:w-[55%]" aria-hidden />
+      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#fffdf8] via-[#1e2a4a]/35 to-transparent" aria-hidden />
       <div className="pointer-events-none absolute inset-x-0 bottom-0">
-        <span className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#2c4060]/55 to-transparent md:h-36" aria-hidden />
         <div className="relative mx-auto w-full max-w-[90rem] px-5 pt-8 pb-16 md:px-8 md:pb-20">
           <span className="block h-1 w-14 bg-[#c9a44a]" />
-          <h1 className="mt-3 font-display text-3xl tracking-tight text-[#f6edd0] [text-shadow:0_1px_12px_rgb(30_42_74)] md:text-4xl">{current.name}</h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-[#f6edd0]/90 [text-shadow:0_1px_10px_rgb(30_42_74)] md:text-base">{subtitle}</p>
+          <h1 className="mt-3 max-w-3xl font-display text-4xl tracking-tight text-[#fffdf8] [text-shadow:0_2px_18px_rgba(30,42,74,0.55)] md:text-6xl">
+            {current.name}
+          </h1>
+          <p className="mt-3 max-w-xl text-base leading-7 text-[#fffdf8] [text-shadow:0_1px_12px_rgba(30,42,74,0.5)] md:text-lg">
+            {subtitle}
+          </p>
+          {frames.length > 1 ? (
+            <div className="pointer-events-auto mt-5 flex items-center gap-2">
+              {frames.map((slide, slideIndex) => (
+                <button
+                  key={`${slide.name}-dot-${slideIndex}`}
+                  type="button"
+                  aria-label={slide.name}
+                  aria-current={slideIndex === index ? "true" : undefined}
+                  onClick={() => setIndex(slideIndex)}
+                  className={`h-2 rounded-full transition ${slideIndex === index ? "w-7 bg-[#c9a44a]" : "w-2 bg-[#fffdf8]/55 hover:bg-[#fffdf8]"}`}
+                />
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
       {frames.length > 1 ? (
@@ -95,7 +115,7 @@ function StageButton({ label, side, onClick }: { label: string; side: "left" | "
       type="button"
       aria-label={label}
       onClick={onClick}
-      className={`absolute top-[38%] z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-[#e4c56e]/55 bg-[#1e2a4a]/45 text-[#f6edd0] backdrop-blur-md transition duration-300 hover:bg-[#e4c56e] hover:text-[#1e2a4a] ${side === "left" ? "left-4 md:left-7" : "right-4 md:right-7"}`}
+      className={`absolute top-[38%] z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-[#e4c56e]/70 bg-[#1e2a4a]/55 text-[#fffdf8] backdrop-blur-md transition duration-300 hover:bg-[#c9a44a] hover:text-[#1e2a4a] ${side === "left" ? "left-4 md:left-7" : "right-4 md:right-7"}`}
     >
       <svg viewBox="0 0 20 20" aria-hidden className="size-3.5">
         <path
