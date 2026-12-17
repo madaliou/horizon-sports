@@ -324,11 +324,11 @@ export function QuickBook({
         submit()
       }}
     >
-      <div data-mode={opened ? mode : "gate"} className="book-stage relative overflow-hidden rounded-[2rem] px-4 py-5 text-[#f6edd0] shadow-[0_28px_64px_-40px_rgba(28,36,56,0.55)] md:px-8 md:py-6">
+      <div data-mode={opened ? mode : "gate"} className="book-stage relative overflow-hidden rounded-[2rem] border border-[#3b6ba8]/20 px-4 py-5 text-[#1e2a4a] shadow-[0_24px_48px_-32px_rgba(59,107,168,0.28)] md:px-8 md:py-6">
         <span className="book-stars" aria-hidden />
         <span key={stage} className="gold-draw relative z-10 block h-1 w-24 bg-[#c9a44a]" />
         <div className="relative z-10">
-        <p className="mt-3 text-[11px] tracking-[0.22em] text-[#f6edd0]/70 uppercase">{labels.quick}</p>
+        <p className="mt-3 text-[11px] tracking-[0.22em] text-[#8a6a28] uppercase">{labels.quick}</p>
         <h2 className="mt-1.5 max-w-3xl font-display text-3xl tracking-tight md:text-4xl">{labels.section}</h2>
         <style href="journey-globe">{JOURNEY_GLOBE}</style>
         {rank > 0 ? <Rail steps={steps} current={rank} onJump={jump} label={labels.journey} /> : null}
@@ -393,7 +393,7 @@ export function QuickBook({
 
         {stage === "pitches" ? (
           <div key="pitches" className={`${glide} flex min-h-[30rem] flex-col justify-center`}>
-            <p className="text-[11px] tracking-[0.18em] text-[#f6edd0]/70 uppercase">{labels.pitch}</p>
+            <p className="text-[11px] tracking-[0.18em] text-[#1e2a4a]/65 uppercase">{labels.pitch}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={labels.pitch}>
               {pitches.map((item, index) => (
                 <button
@@ -414,12 +414,12 @@ export function QuickBook({
                   <span className="globe-hold globe-hold-sm">
                     <span className="globe-spin" aria-hidden />
                     <span className="relative z-10">
-                      <Icon name={markFor(item.path)} compact disc="bg-[#f6edd0] text-[#2c4060]" />
+                      <Icon name={markFor(item.path)} compact disc="bg-[#c9a44a] text-[#1e2a4a]" />
                     </span>
                   </span>
                   <span className="min-w-0 text-left">
                     <span className="block font-display text-2xl leading-tight tracking-tight">{item.name}</span>
-                    <span className="mt-1 block text-sm text-[#f6edd0]/70 tabular-nums">
+                    <span className="mt-1 block text-sm text-[#1e2a4a]/65 tabular-nums">
                       {item.price !== null ? `${formatXof(item.price)} ${currency}` : labels.priceFollows}
                     </span>
                   </span>
@@ -447,7 +447,7 @@ export function QuickBook({
                 <button type="submit" className="sheen-btn inline-flex h-14 w-full max-w-xs items-center justify-center rounded-full bg-[#c9a44a] px-6 font-display text-xl text-[#1e2a4a]">
                   {labels.subscribe}
                 </button>
-                <p className="mx-auto mt-3 max-w-md text-[13px] leading-5 text-[#f6edd0]/70">{labels.note}</p>
+                <p className="mx-auto mt-3 max-w-md text-[13px] leading-5 text-[#1e2a4a]/65">{labels.note}</p>
               </div>
             ) : null}
           </div>
@@ -457,7 +457,7 @@ export function QuickBook({
           <div key="calendar" className={`${glide} mx-auto flex min-h-[30rem] w-full max-w-md flex-col justify-center`}>
             <div>
               <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="font-display text-3xl tracking-tight text-[#f6edd0] capitalize">{monthTitle(cursor.year, cursor.month, intl)}</p>
+                <p className="font-display text-3xl tracking-tight text-[#1e2a4a] capitalize">{monthTitle(cursor.year, cursor.month, intl)}</p>
                 <div className="flex gap-1">
                   <button
                     type="button"
@@ -481,7 +481,7 @@ export function QuickBook({
               </div>
               <div className="grid grid-cols-7 text-center">
                 {(locale === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["L", "M", "M", "J", "V", "S", "D"]).map((name, index) => (
-                  <span key={index} className="pb-2 text-[10px] tracking-[0.14em] text-[#f6edd0]/45">
+                  <span key={index} className="pb-2 text-[10px] tracking-[0.14em] text-[#1e2a4a]/40">
                     {name}
                   </span>
                 ))}
@@ -505,11 +505,11 @@ export function QuickBook({
                       onClick={() => chooseDay(item)}
                       className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full text-base transition ${
                         selected
-                          ? "cursor-pointer bg-[#f6edd0] text-[#2c4060]"
+                          ? "cursor-pointer bg-[#c9a44a] text-[#1e2a4a]"
                           : disabled
-                            ? "cursor-not-allowed text-[#f6edd0]/25"
-                            : "cursor-pointer text-[#f6edd0] hover:bg-white/10"
-                      } ${today && !selected ? "shadow-[inset_0_0_0_1.5px_rgba(246,237,208,0.55)]" : ""}`}
+                            ? "cursor-not-allowed text-[#1e2a4a]/25"
+                            : "cursor-pointer text-[#1e2a4a] hover:bg-[#c9a44a]/25"
+                      } ${today && !selected ? "shadow-[inset_0_0_0_1.5px_rgba(201,164,74,0.7)]" : ""}`}
                     >
                       {item.getDate()}
                     </button>
@@ -517,23 +517,23 @@ export function QuickBook({
                 })}
               </div>
             </div>
-            <p className="mt-6 text-center font-display text-2xl leading-tight tracking-tight text-[#f6edd0]">{labels.pickDay}</p>
+            <p className="mt-6 text-center font-display text-2xl leading-tight tracking-tight text-[#1e2a4a]">{labels.pickDay}</p>
           </div>
         ) : null}
 
         {stage === "slots" && day ? (
           <div key={dayIso ?? "slots"} className={`${glide} flex min-h-[30rem] flex-col justify-center`}>
-            <p className="text-[11px] tracking-[0.16em] text-[#f6edd0]/70 uppercase">{labels.slotLength}</p>
-            <p className="font-display mt-1 text-4xl leading-tight tracking-tight text-[#f6edd0] capitalize md:text-5xl">{fullDate(day, intl)}</p>
-            {chosen ? <p className="mt-2 text-sm text-[#f6edd0]/70">{chosen.name}</p> : null}
+            <p className="text-[11px] tracking-[0.16em] text-[#1e2a4a]/65 uppercase">{labels.slotLength}</p>
+            <p className="font-display mt-1 text-4xl leading-tight tracking-tight text-[#1e2a4a] capitalize md:text-5xl">{fullDate(day, intl)}</p>
+            {chosen ? <p className="mt-2 text-sm text-[#1e2a4a]/65">{chosen.name}</p> : null}
             {hours.length === 0 ? (
-              <p className="mt-6 text-sm leading-6 text-[#f6edd0]/70">{labels.noSlots}</p>
+              <p className="mt-6 text-sm leading-6 text-[#1e2a4a]/65">{labels.noSlots}</p>
             ) : (
               <>
-                <p className="mt-3 text-sm text-[#f6edd0]/70">
+                <p className="mt-3 text-sm text-[#1e2a4a]/65">
                   {freeCount} {freeCount > 1 ? labels.manyFree : labels.oneFree}
                   {reservedCount > 0 ? (
-                    <span className="text-[#f3b8ae]">
+                    <span className="text-[#7a2e28]">
                       {` · ${reservedCount} ${reservedCount > 1 ? labels.manyReserved : labels.oneReserved}`}
                     </span>
                   ) : null}
@@ -558,7 +558,7 @@ export function QuickBook({
                         <span className="text-sm leading-none tabular-nums">
                           {clockFromMinutes(item)} – {clockFromMinutes(item + 90)}
                         </span>
-                        <span className={`text-[11px] tracking-[0.14em] uppercase ${reserved ? "font-medium text-[#f6d0c8]" : "text-[#f6edd0]/70"}`}>
+                        <span className={`text-[11px] tracking-[0.14em] uppercase ${reserved ? "font-medium text-[#7a2e28]" : "text-[#1e2a4a]/65"}`}>
                           {reserved ? labels.reserved : labels.free}
                         </span>
                       </button>
@@ -573,34 +573,34 @@ export function QuickBook({
         {stage === "commit" && chosen && day && hour !== null ? (
           <div key="commit" className={`${glide} relative flex min-h-[30rem] flex-col items-center justify-center overflow-hidden text-center`}>
             <span className="orbit-ring orbit-ring-b" aria-hidden />
-            <p className="relative text-[11px] tracking-[0.18em] text-[#f6edd0]/70 uppercase">{labels.slotLength}</p>
+            <p className="relative text-[11px] tracking-[0.18em] text-[#1e2a4a]/65 uppercase">{labels.slotLength}</p>
             <h3 className="relative mt-3 max-w-3xl font-display text-4xl tracking-tight md:text-6xl">{chosen.name}</h3>
-            <p className="relative mt-4 text-xl text-[#f6edd0] capitalize">{fullDate(day, intl)}</p>
+            <p className="relative mt-4 text-xl text-[#1e2a4a] capitalize">{fullDate(day, intl)}</p>
             <p className="relative mt-1 font-display text-3xl tabular-nums">
               {clockFromMinutes(hour)} – {clockFromMinutes(hour + 90)}
             </p>
             {chosen.price !== null ? (
-              <p className="relative mt-6 font-display text-5xl tracking-tight text-[#f6edd0] tabular-nums">
-                {formatXof(chosen.price)} <span className="text-2xl text-[#f6edd0]/70">{currency}</span>
+              <p className="relative mt-6 font-display text-5xl tracking-tight text-[#1e2a4a] tabular-nums">
+                {formatXof(chosen.price)} <span className="text-2xl text-[#1e2a4a]/65">{currency}</span>
               </p>
             ) : (
-              <p className="relative mt-6 text-sm text-[#f6edd0]/70">{labels.priceFollows}</p>
+              <p className="relative mt-6 text-sm text-[#1e2a4a]/65">{labels.priceFollows}</p>
             )}
             <button type="submit" className="sheen-btn relative mt-8 inline-flex h-14 w-full max-w-xs items-center justify-center rounded-full bg-[#c9a44a] px-6 font-display text-xl text-[#1e2a4a]">
               {labels.reserve}
             </button>
-            <p className="relative mt-4 max-w-md text-[13px] leading-5 text-[#f6edd0]/70">{labels.note}</p>
-            <p className="relative text-[13px] leading-5 text-[#f6edd0]/70">{labels.locksAfterPay}</p>
+            <p className="relative mt-4 max-w-md text-[13px] leading-5 text-[#1e2a4a]/65">{labels.note}</p>
+            <p className="relative text-[13px] leading-5 text-[#1e2a4a]/65">{labels.locksAfterPay}</p>
           </div>
         ) : null}
         </div>
         {error ? (
-          <p className="mt-4 text-center text-sm text-[#f3e6b2]" role="alert">
+          <p className="mt-4 text-center text-sm text-[#7a2e28]" role="alert">
             {error}
           </p>
         ) : null}
-        <div className="mt-6 border-t border-white/10 pt-4">
-          <a href={locale === "en" ? "/en/recu" : "/recu"} className="text-sm text-[#f6edd0]/70">
+        <div className="mt-6 border-t border-[#1e2a4a]/10 pt-4">
+          <a href={locale === "en" ? "/en/recu" : "/recu"} className="text-sm text-[#1e2a4a]/65">
             {labels.findReceipt}
           </a>
         </div>
@@ -636,7 +636,7 @@ export function QuickBook({
 }
 
 const monthButton =
-  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/20 text-lg leading-none text-[#f6edd0] transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#1e2a4a]/20 text-lg leading-none text-[#1e2a4a] transition hover:bg-[#c9a44a]/25 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
 
 function PayDialog({
   labels,
@@ -735,12 +735,12 @@ function Rail({ steps, current, onJump, label }: { steps: string[]; current: num
             >
               <span
                 className={`grid size-7 place-items-center rounded-full font-display text-xs ${
-                  active ? "bg-[#f6edd0] text-[#2c4060]" : done ? "bg-white/15 text-[#f6edd0]" : "bg-white/5 text-[#f6edd0]/35"
+                  active ? "bg-[#c9a44a] text-[#1e2a4a]" : done ? "bg-[#3b6ba8] text-[#fffdf8]" : "bg-[#1e2a4a]/10 text-[#1e2a4a]/40"
                 }`}
               >
                 {index + 1}
               </span>
-              <span className={`text-sm tracking-[0.08em] uppercase ${active ? "text-[#f6edd0]" : "text-[#f6edd0]/70"}`}>{step}</span>
+              <span className={`text-sm tracking-[0.08em] uppercase ${active ? "text-[#1e2a4a]" : "text-[#1e2a4a]/65"}`}>{step}</span>
             </button>
             {index < steps.length - 1 ? <span className={`rail-line ${done ? "is-done" : ""}`} aria-hidden /> : null}
           </div>
@@ -779,7 +779,7 @@ function OfferChoices({
   return (
     <div className="grid gap-8">
       <section>
-        <p className="mb-3 text-[11px] tracking-[0.16em] text-[#f6edd0]/70 uppercase">{labels.bySession}</p>
+        <p className="mb-3 text-[11px] tracking-[0.16em] text-[#1e2a4a]/65 uppercase">{labels.bySession}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {sessions.map((item, index) => (
             <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} delay={index * 70} />
@@ -787,7 +787,7 @@ function OfferChoices({
         </div>
       </section>
       <section>
-        <p className="mb-3 text-[11px] tracking-[0.16em] text-[#f6edd0]/70 uppercase">{labels.byPlan}</p>
+        <p className="mb-3 text-[11px] tracking-[0.16em] text-[#1e2a4a]/65 uppercase">{labels.byPlan}</p>
         <div className="grid gap-3 sm:grid-cols-3">
           {plans.map((item, index) => (
             <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} delay={180 + index * 70} />
@@ -817,7 +817,7 @@ function OfferCard({
       aria-pressed={active}
       onClick={() => onSelect(item.code)}
       className={`offer-card slot-pop flex min-w-0 cursor-pointer flex-col items-start rounded-2xl border px-4 py-5 text-left ${
-        active ? "border-[#f6edd0] bg-[#f6edd0] text-[#2c4060]" : "border-white/20 bg-white/8 text-[#f6edd0]"
+        active ? "border-[#c9a44a] bg-[#c9a44a] text-[#1e2a4a]" : "border-[#c9a44a]/30 bg-[#f6f1e7] text-[#1e2a4a]"
       }`}
       style={{ animationDelay: `${delay}ms` }}
     >
@@ -841,33 +841,16 @@ const JOURNEY_GLOBE = `
 @keyframes sheen { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
-.book-stage {
-  background:
-    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(120, 148, 188, 0.28) 0%, transparent 62%),
-    linear-gradient(180deg, #3d5680 0%, #2c4060 55%, #283a58 100%);
-}
+.book-stage,
 .book-stage[data-mode="gym"],
 .book-stage[data-mode="pool"] {
-  background:
-    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(120, 148, 188, 0.22) 0%, transparent 62%),
-    linear-gradient(180deg, #3d5680 0%, #2c4060 55%, #283a58 100%);
+  background: #fffdf8;
 }
 .book-stars {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.35;
-  background-image:
-    radial-gradient(1.2px 1.2px at 8% 18%, rgba(246, 237, 208, 0.55), transparent),
-    radial-gradient(1px 1px at 22% 42%, rgba(246, 237, 208, 0.28), transparent),
-    radial-gradient(1.2px 1.2px at 36% 12%, rgba(246, 237, 208, 0.4), transparent),
-    radial-gradient(1px 1px at 58% 8%, rgba(246, 237, 208, 0.3), transparent),
-    radial-gradient(1.2px 1.2px at 74% 28%, rgba(246, 237, 208, 0.28), transparent),
-    radial-gradient(1.3px 1.3px at 88% 16%, rgba(246, 237, 208, 0.45), transparent),
-    radial-gradient(1px 1px at 14% 72%, rgba(246, 237, 208, 0.22), transparent),
-    radial-gradient(1.2px 1.2px at 46% 84%, rgba(246, 237, 208, 0.25), transparent),
-    radial-gradient(1px 1px at 68% 64%, rgba(246, 237, 208, 0.2), transparent),
-    radial-gradient(1.2px 1.2px at 92% 78%, rgba(246, 237, 208, 0.32), transparent);
+  opacity: 0;
 }
 .gold-draw { transform-origin: left center; animation: gold-draw 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .stage-viewport { perspective: 1400px; }
@@ -875,18 +858,18 @@ const JOURNEY_GLOBE = `
 .screen-back { animation: screen-back 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: center center; }
 .globe-scene { position: relative; display: flex; width: calc(100% + 2rem); min-height: 26rem; margin-inline: -1rem; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
 .planet-wrap { position: relative; z-index: 1; width: 10.5rem; height: 10.5rem; flex: none; }
-.planet { position: absolute; inset: 12%; border-radius: 999px; background: radial-gradient(circle at 32% 26%, #9bb0d0 0%, #5a7398 28%, #3a5274 58%, #2a3c58 82%); box-shadow: inset -22px -16px 32px rgba(20,28,44,0.4), 0 0 0 1px rgba(246,237,208,0.16), 0 20px 40px -18px rgba(28,36,56,0.45); overflow: hidden; }
+.planet { position: absolute; inset: 12%; border-radius: 999px; background: radial-gradient(circle at 32% 26%, #fff8ea 0%, #e4d4a8 26%, #c9a44a 58%, #1e2a4a 86%); box-shadow: inset -22px -16px 32px rgba(30,42,74,0.42), 0 0 0 1px rgba(201,164,74,0.45), 0 20px 40px -18px rgba(30,42,74,0.22); overflow: hidden; }
 .planet-wrap::after { content: ""; position: absolute; inset: -2%; border-radius: 999px; pointer-events: none; }
-.equator { position: absolute; left: -8%; right: -8%; top: 46%; height: 18%; border-radius: 50%; border: 1px solid rgba(246,237,208,0.22); }
-.meridian { position: absolute; inset: 8%; border-radius: 999px; border: 1px solid rgba(246,237,208,0.28); border-top-color: transparent; border-bottom-color: transparent; animation: spin 8s linear infinite; }
+.equator { position: absolute; left: -8%; right: -8%; top: 46%; height: 18%; border-radius: 50%; border: 1px solid rgba(201,164,74,0.45); }
+.meridian { position: absolute; inset: 8%; border-radius: 999px; border: 1px solid rgba(201,164,74,0.4); border-top-color: transparent; border-bottom-color: transparent; animation: spin 8s linear infinite; }
 .meridian-tilt { position: absolute; inset: 0; transform: rotate(62deg); }
-.meridian-slow { animation-duration: 12s; animation-direction: reverse; border-color: rgba(246,237,208,0.45); border-top-color: transparent; border-bottom-color: transparent; }
+.meridian-slow { animation-duration: 12s; animation-direction: reverse; border-color: rgba(201,164,74,0.55); border-top-color: transparent; border-bottom-color: transparent; }
 .orbit-ring { position: absolute; left: 50%; top: 50%; border-radius: 999px; pointer-events: none; }
-.orbit-ring-a { width: min(22rem, 70%); aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(from 20deg, transparent 0 55%, rgba(246,237,208,0.45) 74%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); animation: spin 18s linear infinite; }
-.orbit-ring-b { width: min(28rem, 86%); aspect-ratio: 1; translate: -50% -50%; border: 1px dashed rgba(246,237,208,0.22); animation: spin 26s linear infinite reverse; }
+.orbit-ring-a { width: min(22rem, 70%); aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(from 20deg, transparent 0 55%, rgba(201,164,74,0.7) 74%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); animation: spin 18s linear infinite; }
+.orbit-ring-b { width: min(28rem, 86%); aspect-ratio: 1; translate: -50% -50%; border: 1px dashed rgba(201,164,74,0.45); animation: spin 26s linear infinite reverse; }
 .planet-wrap .orbit-ring-a { width: 175%; }
 .planet-wrap .orbit-ring-b { width: 235%; }
-.orbit-belt { position: absolute; z-index: 0; left: 50%; top: 50%; width: 88%; height: 38%; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 1px solid rgba(246,237,208,0.16); }
+.orbit-belt { position: absolute; z-index: 0; left: 50%; top: 50%; width: 88%; height: 38%; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 1px solid rgba(201,164,74,0.4); }
 .globe-orbit { display: grid; width: 100%; grid-template-columns: 1fr 1fr; gap: 1.75rem 0.5rem; z-index: 2; }
 .globe-pos-4 { grid-column: 1 / -1; }
 @media (min-width: 768px) {
@@ -922,32 +905,32 @@ const JOURNEY_GLOBE = `
 .globe-btn:nth-child(3) .globe-hold { animation-duration: 4.8s; animation-delay: -3.3s; }
 .globe-btn:hover .globe-hold, .globe-btn:focus-visible .globe-hold { animation-play-state: paused; }
 .globe-hold-sm { width: 4.25rem; height: 4.25rem; animation: none; flex: none; }
-.globe-spin { position: absolute; inset: 0; border-radius: 999px; background: conic-gradient(from 0deg, transparent 0 58%, rgba(246,237,208,0.45) 76%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); animation: spin 8s linear infinite; }
+.globe-spin { position: absolute; inset: 0; border-radius: 999px; background: conic-gradient(from 0deg, transparent 0 58%, rgba(201,164,74,0.75) 76%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); animation: spin 8s linear infinite; }
 .globe-photo { position: absolute; z-index: 1; left: 50%; top: 50%; width: 84%; height: auto; aspect-ratio: 1; translate: -50% -50%; border-radius: 999px; object-fit: cover; box-shadow: 0 12px 28px -14px rgba(8, 12, 24, 0.85); }
 .globe-btn:nth-child(2) .globe-spin { animation-duration: 11s; animation-direction: reverse; }
 .globe-btn:nth-child(3) .globe-spin { animation-duration: 6.5s; }
 .globe-pos-4 .globe-hold { animation-duration: 6.1s; animation-delay: -2.6s; }
 .globe-pos-4 .globe-spin { animation-duration: 9.5s; animation-direction: reverse; }
-.globe-copy { margin-top: 0.4rem; max-width: 16rem; padding: 0.35rem 0.7rem 0.4rem; border-radius: 0.7rem; background: rgba(28, 44, 72, 0.72); box-shadow: 0 8px 18px -12px rgba(28, 36, 56, 0.5); text-align: center; }
-.globe-name { display: block; font-family: var(--font-display), sans-serif; font-size: 1.55rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: #fff8ea; }
-.globe-cue { display: block; margin-top: 0.12rem; font-size: 1.05rem; font-weight: 500; line-height: 1.3; color: #f6edd0; }
+.globe-copy { margin-top: 0.4rem; max-width: 16rem; padding: 0.35rem 0.7rem 0.4rem; border-radius: 0.7rem; background: #f6f1e7; border: 1px solid rgba(201, 164, 74, 0.45); box-shadow: 0 8px 18px -12px rgba(30, 42, 74, 0.28); text-align: center; }
+.globe-name { display: block; font-family: var(--font-display), sans-serif; font-size: 1.55rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: #1e2a4a; }
+.globe-cue { display: block; margin-top: 0.12rem; font-size: 1.05rem; font-weight: 500; line-height: 1.3; color: #1e2a4a; opacity: 0.7; }
 @media (min-width: 768px) {
   .globe-copy { max-width: 17rem; }
   .globe-name { font-size: 1.7rem; }
   .globe-cue { font-size: 1.1rem; }
 }
-.pitch-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; border-radius: 1.25rem; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); padding: 1rem 1.1rem; color: inherit; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease; }
-.pitch-card:hover, .pitch-card:focus-visible { transform: translateY(-6px); border-color: rgba(246,237,208,0.55); background: rgba(255,255,255,0.1); }
+.pitch-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; border-radius: 1.25rem; border: 1px solid rgba(201,164,74,0.3); background: #f6f1e7; padding: 1rem 1.1rem; color: inherit; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease; }
+.pitch-card:hover, .pitch-card:focus-visible { transform: translateY(-6px); border-color: #c9a44a; background: #fff; }
 .slot-pop { animation: slot-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.slot-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; border-radius: 1rem; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); padding: 0.95rem 0.8rem; text-align: left; color: inherit; cursor: pointer; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease; }
-.slot-tile:hover:not(:disabled), .slot-tile:focus-visible { transform: translateY(-4px); border-color: rgba(246,237,208,0.5); }
-.slot-tile.is-taken { cursor: not-allowed; border-color: #d46a5c; background: #6b2c28; color: #f6ddd6; box-shadow: inset 0 0 0 1px rgba(243, 184, 174, 0.25); }
+.slot-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; border-radius: 1rem; border: 1px solid rgba(201,164,74,0.3); background: #f6f1e7; padding: 0.95rem 0.8rem; text-align: left; color: inherit; cursor: pointer; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease; }
+.slot-tile:hover:not(:disabled), .slot-tile:focus-visible { transform: translateY(-4px); border-color: #c9a44a; }
+.slot-tile.is-taken { cursor: not-allowed; border-color: #d46a5c; background: #f8e4e0; color: #7a2e28; box-shadow: inset 0 0 0 1px rgba(155, 44, 44, 0.12); }
 .offer-card { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease, box-shadow 280ms ease; }
-.offer-card:hover, .offer-card:focus-visible { transform: translateY(-6px); border-color: rgba(246,237,208,0.55); }
+.offer-card:hover, .offer-card:focus-visible { transform: translateY(-6px); border-color: #c9a44a; }
 .offer-card[aria-pressed="true"] { transform: translateY(-6px); box-shadow: 0 16px 32px -24px rgba(28,36,56,0.45); }
 .commit-dock { animation: dock-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.rail-line { display: block; height: 1px; width: 1.25rem; background: rgba(246,237,208,0.2); }
-.rail-line.is-done { background: rgba(246,237,208,0.55); transform-origin: left center; animation: gold-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rail-line { display: block; height: 1px; width: 1.25rem; background: rgba(30,42,74,0.12); }
+.rail-line.is-done { background: #c9a44a; transform-origin: left center; animation: gold-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .sheen-btn { position: relative; overflow: hidden; cursor: pointer; }
 .sheen-btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.55) 48%, transparent 62%); transform: translateX(-120%); animation: sheen 0.9s 0.25s ease both; }
 .dialog-in { animation: dialog-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }

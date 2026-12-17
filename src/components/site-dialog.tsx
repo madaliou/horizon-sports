@@ -15,9 +15,9 @@ const DIALOG_CSS = `
 export const cancelClass =
   "inline-flex h-11 cursor-pointer items-center rounded-full bg-[#f6f1e7] px-5 text-base text-[#1e2a4a] disabled:opacity-50"
 export const dangerClass =
-  "inline-flex h-11 cursor-pointer items-center rounded-full bg-[#9b2c2c] px-5 text-base text-[#f6edd0] disabled:opacity-60"
+  "inline-flex h-11 cursor-pointer items-center rounded-full bg-[#9b2c2c] px-5 text-base text-[#fffdf8] disabled:opacity-60"
 export const primaryClass =
-  "inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-[#1e2a4a] px-5 text-base text-[#f6edd0] disabled:opacity-60"
+  "inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-[#3b6ba8] px-5 text-base text-[#fffdf8] disabled:opacity-60"
 export const fieldClass =
   "h-12 w-full rounded-2xl bg-white px-4 text-base text-[#1e2a4a] shadow-[inset_0_0_0_1px_#e4dccf] outline-none transition focus:shadow-[inset_0_0_0_1px_#c9a44a]"
 

@@ -59,7 +59,7 @@ export function GymSubscribe({
   if (plans.length === 0) return null
 
   return (
-    <form id="souscrire" action={action} className="scroll-mt-28 rounded-[2rem] bg-[#2c4060] px-5 py-8 text-[#f6edd0] md:px-10 md:py-10">
+    <form id="souscrire" action={action} className="scroll-mt-28 rounded-[2rem] bg-[#3b6ba8] px-5 py-8 text-[#fffdf8] md:px-10 md:py-10">
       <p className="text-[11px] tracking-[0.22em] text-[#f3e6b2] uppercase">{labels.title}</p>
       <h2 className="mt-3 max-w-xl font-display text-4xl leading-tight tracking-tight md:text-5xl">{labels.lead}</h2>
       <fieldset className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -84,9 +84,9 @@ export function GymSubscribe({
               <span className="mt-2 block font-display text-3xl">
                 {formatXof(plan.price)} <span className="font-sans text-sm font-normal opacity-70">{currency}</span>
               </span>
-              <span className={`mt-1 block text-sm ${selected ? "text-[#5c6478]" : "text-[#f6edd0]/70"}`}>{detail}</span>
+              <span className={`mt-1 block text-sm ${selected ? "text-[#1e2a4a]/70" : "text-[#fffdf8]"}`}>{detail}</span>
               {plan.description ? (
-                <span className={`mt-3 block text-sm leading-6 ${selected ? "text-[#5c6478]" : "text-[#f6edd0]/75"}`}>{plan.description}</span>
+                <span className={`mt-3 block text-sm leading-6 ${selected ? "text-[#1e2a4a]/70" : "text-[#fffdf8]"}`}>{plan.description}</span>
               ) : null}
             </label>
           )
@@ -96,7 +96,7 @@ export function GymSubscribe({
         <Channel name="ONLINE" current={channel} onPick={setChannel} label={labels.online} />
         <Channel name="DESK" current={channel} onPick={setChannel} label={labels.desk} />
       </fieldset>
-      <p className="mt-3 max-w-xl text-sm leading-6 text-[#f6edd0]/75">{channel === "ONLINE" ? labels.onlineHelp : labels.deskHelp}</p>
+      <p className="mt-3 max-w-xl text-sm leading-6 text-[#fffdf8]">{channel === "ONLINE" ? labels.onlineHelp : labels.deskHelp}</p>
       {channel === "DESK" ? (
         <div className="mt-5 grid max-w-2xl gap-3 sm:grid-cols-2">
           <Field label={labels.firstName} name="firstName" />
@@ -145,7 +145,7 @@ function Channel({
 }) {
   const selected = current === name
   return (
-    <label className={`cursor-pointer rounded-full border px-4 py-2 text-sm ${selected ? "border-[#f3e6b2] bg-[#f3e6b2] text-[#1e2a4a]" : "border-white/25 text-[#f6edd0]"}`}>
+    <label className={`cursor-pointer rounded-full border px-4 py-2 text-sm ${selected ? "border-[#f3e6b2] bg-[#f3e6b2] text-[#1e2a4a]" : "border-white/25 text-[#fffdf8]"}`}>
       <input className="sr-only" type="radio" name="channel" value={name} checked={selected} onChange={() => onPick(name)} />
       {label}
     </label>

@@ -40,7 +40,7 @@ export default async function ActivitiesPage() {
         ))}
       </ul>
       <p className="mt-8">
-        <Link href={href("/menu")} className="inline-flex h-9 items-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0]">
+        <Link href={href("/menu")} className="inline-flex h-9 items-center rounded-lg bg-[#3b6ba8] px-4 text-sm text-[#fffdf8]">
           {t.menu.see}
         </Link>
       </p>

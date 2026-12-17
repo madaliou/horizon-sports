@@ -51,7 +51,7 @@ export function SettledFilter({
             onClick={() => open(item.id, item.id === "jour" ? todayValue : item.id === "mois" ? monthValue : yearValue)}
             className={
               period === item.id
-                ? "h-9 cursor-pointer rounded-full bg-[#1e2a4a] px-4 text-sm text-[#f6edd0]"
+                ? "h-9 cursor-pointer rounded-full bg-[#3b6ba8] px-4 text-sm text-[#fffdf8]"
                 : "h-9 cursor-pointer rounded-full px-4 text-sm text-[#1e2a4a]"
             }
           >

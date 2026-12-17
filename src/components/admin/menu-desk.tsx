@@ -18,7 +18,7 @@ import type { AdminMenuItem, AdminMenuSection } from "@/modules/menu/types"
 
 const fieldClass =
   "w-full rounded-2xl bg-[#fffdf8] px-4 text-base text-[#1e2a4a] shadow-[inset_0_0_0_1px_#e4dccf] outline-none transition focus:shadow-[inset_0_0_0_1px_#c9a44a]"
-const primaryButton = "h-11 cursor-pointer rounded-full bg-[#1e2a4a] px-5 text-base text-[#f6edd0] disabled:opacity-60"
+const primaryButton = "h-11 cursor-pointer rounded-full bg-[#3b6ba8] px-5 text-base text-[#fffdf8] disabled:opacity-60"
 const ghostButton =
   "inline-flex h-9 cursor-pointer items-center rounded-full bg-[#f6f1e7] px-3 text-sm text-[#1e2a4a] disabled:cursor-default disabled:opacity-35"
 const panelClass = "rounded-3xl bg-[#fbf6e4] p-5 ring-1 ring-[#eadfb4]"
@@ -118,7 +118,7 @@ function ComposerButton({ pressed, onClick, children }: { pressed: boolean; onCl
       type="button"
       aria-expanded={pressed}
       onClick={onClick}
-      className={`inline-flex h-11 cursor-pointer items-center rounded-full px-5 text-base ${pressed ? "bg-[#c9a44a] text-[#1e2a4a]" : "bg-[#1e2a4a] text-[#f6edd0]"}`}
+      className={`inline-flex h-11 cursor-pointer items-center rounded-full px-5 text-base ${pressed ? "bg-[#c9a44a] text-[#1e2a4a]" : "bg-[#3b6ba8] text-[#fffdf8]"}`}
     >
       {children}
     </button>
@@ -130,7 +130,7 @@ function PartLink({ href, current, children }: { href: string; current: boolean;
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={`inline-flex h-11 items-center rounded-full px-5 text-base ${current ? "bg-[#1e2a4a] text-[#f6edd0]" : "bg-[#fffdf8] text-[#1e2a4a] shadow-[inset_0_0_0_1px_#e4dccf]"}`}
+      className={`inline-flex h-11 items-center rounded-full px-5 text-base ${current ? "bg-[#3b6ba8] text-[#fffdf8]" : "bg-[#fffdf8] text-[#1e2a4a] shadow-[inset_0_0_0_1px_#e4dccf]"}`}
     >
       {children}
     </Link>

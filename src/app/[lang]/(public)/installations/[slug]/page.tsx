@@ -69,9 +69,9 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
               href={poolPage ? "#acces" : (journeyHref ?? (facility.bookingMode === "EXCLUSIVE" ? exclusiveHref : action.href))}
               className={
                 poolPage
-                  ? "rounded-full bg-[#2c4060] px-5 py-3 text-sm text-[#fffdf8] transition hover:bg-[#c9a44a] hover:text-[#1e2a4a]"
+                  ? "rounded-full bg-[#3b6ba8] px-5 py-3 text-sm text-[#fffdf8] transition hover:bg-[#c9a44a] hover:text-[#1e2a4a]"
                   : journeyHref || facility.bookingMode === "EXCLUSIVE"
-                    ? "rounded-full bg-[#1e2a4a] px-5 py-3 text-sm text-[#f6edd0]"
+                    ? "rounded-full bg-[#3b6ba8] px-5 py-3 text-sm text-[#fffdf8]"
                     : "rounded-full bg-accent px-5 py-3 text-sm text-accent-foreground"
               }
             >
@@ -263,7 +263,7 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
         <section className="border-t border-line pt-10">
           <h2 className="font-display text-3xl">{f.onSite}</h2>
           <p className="mt-4 max-w-2xl leading-7 text-muted">{f.onSiteText}</p>
-          <Link href={href("/menu")} className="mt-6 inline-flex h-9 items-center rounded-lg bg-[#1e2a4a] px-4 text-sm text-[#f6edd0]">
+          <Link href={href("/menu")} className="mt-6 inline-flex h-9 items-center rounded-lg bg-[#3b6ba8] px-4 text-sm text-[#fffdf8]">
             {t.menu.see}
           </Link>
         </section>

@@ -52,7 +52,7 @@ export function PriceRow({
       <button
         type="submit"
         disabled={pending}
-        className="h-11 w-fit cursor-pointer rounded-full bg-[#1e2a4a] px-4 text-sm text-[#f6edd0] disabled:opacity-60"
+        className="h-11 w-fit cursor-pointer rounded-full bg-[#3b6ba8] px-4 text-sm text-[#fffdf8] disabled:opacity-60"
       >
         Enregistrer
       </button>

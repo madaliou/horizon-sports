@@ -82,7 +82,7 @@ export function TicketBoard({ board, initial }: { board: "bar" | "kitchen" | "se
                   {ticket.hasFood ? (
                     <input name="table" required defaultValue={ticket.tableLabel ?? ""} maxLength={40} placeholder="N° de table" aria-label="Numéro de table" className="h-7 basis-full rounded-lg border border-line px-2 text-xs" />
                   ) : null}
-                  <button type="submit" className="h-7 cursor-pointer whitespace-nowrap rounded-full bg-[#1e2a4a] px-3 text-xs text-[#f6edd0]">
+                  <button type="submit" className="h-7 cursor-pointer whitespace-nowrap rounded-full bg-[#3b6ba8] px-3 text-xs text-[#fffdf8]">
                     {ticket.hasFood ? "Envoyer en cuisine" : "Le client est là"}
                   </button>
                 </BarForm>
@@ -150,7 +150,7 @@ function Action({ id, action, label, quiet = false, compact = false }: { id: str
       <input type="hidden" name="action" value={action} />
       <button
         type="submit"
-        className={quiet ? `${size} cursor-pointer rounded-full border border-[#1e2a4a]/20 text-[#1e2a4a]` : `${size} cursor-pointer rounded-full bg-[#1e2a4a] text-[#f6edd0]`}
+        className={quiet ? `${size} cursor-pointer rounded-full border border-[#1e2a4a]/20 text-[#1e2a4a]` : `${size} cursor-pointer rounded-full bg-[#3b6ba8] text-[#fffdf8]`}
       >
         {label}
       </button>

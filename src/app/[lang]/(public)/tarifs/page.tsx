@@ -103,7 +103,7 @@ async function PricesBody() {
         <p className="text-[11px] tracking-[0.22em] text-[#1e2a4a] uppercase">{t.prices.membership.eyebrow}</p>
         <h2 className="mt-3 font-display text-4xl tracking-tight text-[#1e2a4a]">{t.prices.membership.title}</h2>
         <p className="mt-3 max-w-xl text-base leading-6 text-[#1e2a4a]">{t.prices.membership.text}</p>
-        <Link href={`${href("/")}?parcours=salle#reserver`} className="mt-5 inline-flex h-9 cursor-pointer items-center rounded-full bg-[#1e2a4a] px-5 text-sm text-[#f6edd0] transition hover:bg-[#c9a44a] hover:text-[#1e2a4a]">
+        <Link href={`${href("/")}?parcours=salle#reserver`} className="mt-5 inline-flex h-9 cursor-pointer items-center rounded-full bg-[#3b6ba8] px-5 text-sm text-[#fffdf8] transition hover:bg-[#c9a44a] hover:text-[#1e2a4a]">
           {t.home.subscribe}
         </Link>
         {pricing.memberships.length === 0 ? (

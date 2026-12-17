@@ -18,7 +18,7 @@ export function PasswordInput({ showLabel = "Afficher", hideLabel = "Masquer", c
         onClick={() => setVisible((current) => !current)}
         aria-label={visible ? hideLabel : showLabel}
         aria-pressed={visible}
-        className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-2xl text-[#2c4060]/55 transition hover:text-[#c9a44a]"
+        className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-2xl text-[#3b6ba8]/55 transition hover:text-[#c9a44a]"
       >
         {visible ? <EyeOffIcon /> : <EyeIcon />}
       </button>

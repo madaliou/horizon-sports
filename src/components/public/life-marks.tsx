@@ -8,7 +8,7 @@ export function LifeMarks() {
       <ul className="life-row">
         {MARKS.map((name, index) => (
           <li key={name} className={`life-seat life-seat-${index}`}>
-            <span className="life-disc grid place-items-center rounded-full border border-[#c9a44a]/50 bg-[#2c4060] text-[#f6edd0]">
+            <span className="life-disc grid place-items-center rounded-full border border-[#c9a44a]/50 bg-[#3b6ba8] text-[#fffdf8]">
               <Mark name={name} />
             </span>
           </li>

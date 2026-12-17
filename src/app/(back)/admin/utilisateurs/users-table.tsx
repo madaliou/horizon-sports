@@ -29,7 +29,7 @@ const STATUS_STYLE = {
 
 const ROLE_BADGE_BASE = "inline-block max-w-full rounded-full px-2.5 py-0.5 text-xs leading-snug"
 const ROLE_BADGE: Record<string, string> = {
-  SUPER_ADMIN: "bg-[#1e2a4a] text-[#f3e6b2]",
+  SUPER_ADMIN: "bg-[#3b6ba8] text-[#f3e6b2]",
   ADMIN: "bg-[#dfe4f1] text-[#1e2a4a]",
   MANAGER: "bg-[#f3e6b2]/70 text-[#5c4a14]",
   CLIENT: "bg-[#ece7dc] text-[#6b645c]",
@@ -100,7 +100,7 @@ export function UsersTable({
         <button
           type="button"
           onClick={() => setDialog({ kind: "create" })}
-          className="h-11 cursor-pointer rounded-full bg-[#1e2a4a] px-5 text-sm text-[#f6edd0]"
+          className="h-11 cursor-pointer rounded-full bg-[#3b6ba8] px-5 text-sm text-[#fffdf8]"
         >
           Ajouter un utilisateur
         </button>
@@ -325,7 +325,7 @@ function PageLink({
       href={href}
       aria-label={label}
       aria-current={current ? "page" : undefined}
-      className={current ? `${base} bg-[#1e2a4a] text-[#f6edd0]` : `${base} ring-1 ring-ink/15 hover:bg-ink/5`}
+      className={current ? `${base} bg-[#3b6ba8] text-[#fffdf8]` : `${base} ring-1 ring-ink/15 hover:bg-ink/5`}
     >
       {children}
     </Link>

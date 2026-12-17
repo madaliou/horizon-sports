@@ -162,7 +162,7 @@ export function BulkInventory({
         <button
           type="submit"
           disabled={!ready || pending}
-          className="h-9 cursor-pointer rounded-full bg-[#1e2a4a] px-4 text-sm text-[#f6edd0] disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-9 cursor-pointer rounded-full bg-[#3b6ba8] px-4 text-sm text-[#fffdf8] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {pending ? "Enregistrement…" : chosen.length > 0 ? `Inventorier la sélection (${chosen.length})` : "Inventorier la sélection"}
         </button>

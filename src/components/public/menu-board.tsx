@@ -60,7 +60,7 @@ export function MenuBoard({ lang, t, currency, menu }: { lang: Locale; t: Dictio
             ) : null}
           </div>
           <div className="mt-5 overflow-hidden rounded-[1.75rem] bg-[#fffdf8] shadow-[0_30px_70px_-42px_rgba(30,42,74,0.6)] ring-1 ring-[#1e2a4a]/10">
-            <div className="h-1.5 bg-[#1e2a4a]" />
+            <div className="h-1.5 bg-[#3b6ba8]" />
             <div className="h-1 bg-[#c9a44a]" />
             <div className="grid gap-3 p-3 lg:grid-cols-2 lg:gap-4 lg:p-4">
               {menu.families.map((group) => (
@@ -101,8 +101,8 @@ export function MenuBoard({ lang, t, currency, menu }: { lang: Locale; t: Dictio
         </section>
       )}
       {count > 0 && !open ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#f3e6b2] bg-[#1e2a4a] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={() => setOpen(true)} className="flex h-12 w-full cursor-pointer items-center justify-between text-base text-[#f6edd0]">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#f3e6b2] bg-[#3b6ba8] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <button type="button" onClick={() => setOpen(true)} className="flex h-12 w-full cursor-pointer items-center justify-between text-base text-[#fffdf8]">
             <span>
               {t.order.resume} · {count}
             </span>
@@ -125,7 +125,7 @@ function Tab({ pressed, onClick, children }: { pressed: boolean; onClick: () => 
       aria-selected={pressed}
       onClick={onClick}
       className={`inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full px-4 text-base md:h-9 md:w-auto md:text-sm ${
-        pressed ? "bg-[#1e2a4a] text-[#f6edd0]" : "border border-[#1e2a4a]/15 text-[#1e2a4a]"
+        pressed ? "bg-[#3b6ba8] text-[#fffdf8]" : "border border-[#1e2a4a]/15 text-[#1e2a4a]"
       }`}
     >
       {children}
@@ -391,7 +391,7 @@ function DrinkGroup({
 
 function PlusButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-[#1e2a4a] text-2xl leading-none text-[#f6edd0]">
+    <button type="button" onClick={onClick} aria-label={label} className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-[#3b6ba8] text-2xl leading-none text-[#fffdf8]">
       +
     </button>
   )
