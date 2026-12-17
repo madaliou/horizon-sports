@@ -845,13 +845,13 @@ const JOURNEY_GLOBE = `
   background: #d4e0ee;
 }
 .book-stage[data-mode="pitch"] {
-  background: #c5e0cc;
+  background: #9ecaaa;
 }
 .book-stage[data-mode="gym"] {
-  background: #c5ddd9;
+  background: #e4d4a0;
 }
 .book-stage[data-mode="pool"] {
-  background: #c5dce8;
+  background: #8fc4dc;
 }
 .book-stars {
   position: absolute;
@@ -863,8 +863,8 @@ const JOURNEY_GLOBE = `
 .stage-viewport { perspective: 1400px; }
 .screen-forward { animation: screen-forward 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: center center; }
 .screen-back { animation: screen-back 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: center center; }
-.globe-scene { position: relative; display: flex; width: calc(100% + 2rem); min-height: 26rem; margin-inline: -1rem; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
-.planet-wrap { position: relative; z-index: 1; width: 10.5rem; height: 10.5rem; flex: none; }
+.globe-scene { position: relative; display: flex; width: 100%; min-height: 0; margin-inline: 0; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
+.planet-wrap { position: relative; z-index: 1; width: 7.5rem; height: 7.5rem; flex: none; }
 .planet { position: absolute; inset: 12%; border-radius: 999px; background: radial-gradient(circle at 32% 26%, #fff8ea 0%, #e4d4a8 26%, #c9a44a 58%, #1e2a4a 86%); box-shadow: inset -22px -16px 32px rgba(30,42,74,0.42), 0 0 0 1px rgba(201,164,74,0.45), 0 20px 40px -18px rgba(30,42,74,0.22); overflow: hidden; }
 .planet-wrap::after { content: ""; position: absolute; inset: -2%; border-radius: 999px; pointer-events: none; }
 .equator { position: absolute; left: -8%; right: -8%; top: 46%; height: 18%; border-radius: 50%; border: 1px solid rgba(201,164,74,0.45); }
@@ -877,10 +877,13 @@ const JOURNEY_GLOBE = `
 .planet-wrap .orbit-ring-a { width: 175%; }
 .planet-wrap .orbit-ring-b { width: 235%; }
 .orbit-belt { position: absolute; z-index: 0; left: 50%; top: 50%; width: 88%; height: 38%; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 1px solid rgba(201,164,74,0.4); }
-.globe-orbit { display: grid; width: 100%; grid-template-columns: 1fr 1fr; gap: 1.75rem 0.5rem; z-index: 2; }
-.globe-pos-4 { grid-column: 1 / -1; }
+.globe-orbit { display: grid; width: 100%; grid-template-columns: 1fr 1fr; gap: 0.75rem; z-index: 2; }
 @media (min-width: 768px) {
-  .globe-scene { width: calc(100% + 4rem); min-height: 30rem; margin-inline: -2rem; }
+  .globe-orbit { gap: 1rem; }
+  .planet-wrap { width: 9.5rem; height: 9.5rem; }
+}
+@media (min-width: 1024px) {
+  .globe-scene { width: calc(100% + 4rem); min-height: 42rem; margin-inline: -2rem; }
   .planet-wrap { position: absolute; left: 50%; top: 50%; width: 12.5rem; height: 12.5rem; translate: -50% -50%; }
   .planet-wrap .orbit-ring-a { width: 148%; }
   .planet-wrap .orbit-ring-b { width: 178%; }
@@ -890,10 +893,10 @@ const JOURNEY_GLOBE = `
   .globe-pos-3 { position: absolute; top: 48%; right: 1.35rem; translate: 0 -50%; transform-origin: right center; align-items: flex-end; }
   .globe-pos-2 .globe-copy { align-self: flex-start; text-align: left; }
   .globe-pos-3 .globe-copy { align-self: flex-end; text-align: right; }
-  .globe-pos-4 { position: absolute; bottom: 0; left: 50%; grid-column: auto; translate: -50% 0; transform-origin: center bottom; }
+  .globe-pos-4 { position: absolute; bottom: 0; left: 50%; translate: -50% 0; transform-origin: center bottom; }
 }
 @media (min-width: 1280px) {
-  .globe-scene { min-height: 32rem; }
+  .globe-scene { min-height: 44rem; }
   .planet-wrap { width: 13.25rem; height: 13.25rem; }
   .globe-pos-2 { left: 1.75rem; }
   .globe-pos-3 { right: 1.75rem; }
@@ -902,10 +905,12 @@ const JOURNEY_GLOBE = `
 @media (max-width: 767px) {
   .globe-btn { position: relative; }
 }
-.globe-orbit:hover .globe-btn, .globe-orbit:focus-within .globe-btn { transform: scale(0.72); }
-.globe-orbit:hover .globe-btn:hover, .globe-orbit:focus-within .globe-btn:focus-visible { z-index: 8; transform: scale(1.5); }
-.globe-hold { position: relative; display: grid; place-items: center; width: clamp(5.15rem, 23vw, 8rem); height: clamp(5.15rem, 23vw, 8rem); animation: floaty 5.6s ease-in-out infinite; }
-@media (min-width: 768px) {
+@media (hover: hover) and (min-width: 1024px) {
+  .globe-orbit:hover .globe-btn, .globe-orbit:focus-within .globe-btn { transform: scale(0.92); }
+  .globe-orbit:hover .globe-btn:hover, .globe-orbit:focus-within .globe-btn:focus-visible { z-index: 8; transform: scale(1.12); }
+}
+.globe-hold { position: relative; display: grid; place-items: center; width: clamp(4.4rem, 22vw, 6.5rem); height: clamp(4.4rem, 22vw, 6.5rem); animation: floaty 5.6s ease-in-out infinite; }
+@media (min-width: 1024px) {
   .globe-hold { width: clamp(6.75rem, 9.2vw, 8.85rem); height: clamp(6.75rem, 9.2vw, 8.85rem); }
 }
 .globe-btn:nth-child(2) .globe-hold { animation-duration: 6.6s; animation-delay: -2.1s; }
@@ -918,19 +923,35 @@ const JOURNEY_GLOBE = `
 .globe-btn:nth-child(3) .globe-spin { animation-duration: 6.5s; }
 .globe-pos-4 .globe-hold { animation-duration: 6.1s; animation-delay: -2.6s; }
 .globe-pos-4 .globe-spin { animation-duration: 9.5s; animation-direction: reverse; }
-.globe-copy { margin-top: 0.4rem; max-width: 16rem; padding: 0.5rem 0.85rem 0.55rem; border-radius: 0.7rem; background: #fffdf8; border: 1px solid rgba(30, 42, 74, 0.14); box-shadow: 0 8px 18px -12px rgba(30, 42, 74, 0.28); text-align: center; }
-.globe-pos-1 { background: #c5e0cc; border: 1px solid rgba(74, 120, 90, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
-.globe-pos-1 .globe-copy { background: #fffdf8; border-color: rgba(74, 120, 90, 0.4); }
-.globe-pos-2 { background: #c5ddd9; border: 1px solid rgba(74, 120, 116, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
-.globe-pos-2 .globe-copy { background: #fffdf8; border-color: rgba(74, 120, 116, 0.4); }
-.globe-pos-3 { background: #c5dce8; border: 1px solid rgba(74, 126, 150, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
-.globe-pos-3 .globe-copy { background: #fffdf8; border-color: rgba(74, 126, 150, 0.4); }
+.globe-copy { margin-top: 0.4rem; width: 100%; padding: 0.4rem 0.65rem 0.45rem; border-radius: 0.7rem; background: #fffdf8; border: 1px solid rgba(30, 42, 74, 0.14); box-shadow: 0 8px 18px -12px rgba(30, 42, 74, 0.28); text-align: center; }
+@media (min-width: 1024px) {
+  .globe-copy { padding: 0.5rem 0.85rem 0.55rem; }
+}
+.globe-pos-1,
+.globe-pos-2,
+.globe-pos-3,
+.globe-pos-4 { width: 100%; max-width: 100%; box-sizing: border-box; }
+@media (min-width: 1024px) {
+  .globe-pos-1,
+  .globe-pos-2,
+  .globe-pos-3,
+  .globe-pos-4 { width: 16.25rem; }
+}
+.globe-pos-1 { background: #9ecaaa; border: 1px solid rgba(62, 122, 78, 0.5); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-1 .globe-copy { background: #e8f4ec; border-color: rgba(62, 122, 78, 0.45); }
+.globe-pos-2 { background: #e4d4a0; border: 1px solid rgba(168, 138, 58, 0.5); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-2 .globe-copy { background: #f8f4e4; border-color: rgba(168, 138, 58, 0.45); }
+.globe-pos-3 { background: #8fc4dc; border: 1px solid rgba(58, 122, 158, 0.5); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-3 .globe-copy { background: #e4f2f8; border-color: rgba(58, 122, 158, 0.45); }
 .globe-pos-4 { background: #ebcfc0; border: 1px solid rgba(168, 98, 70, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
-.globe-pos-4 .globe-copy { background: #fffdf8; border-color: rgba(168, 98, 70, 0.4); }
-.globe-name { display: block; font-family: var(--font-display), sans-serif; font-size: 1.55rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: #1e2a4a; }
-.globe-cue { display: block; margin-top: 0.12rem; font-size: 1.05rem; font-weight: 600; line-height: 1.3; color: #1e2a4a; }
+.globe-pos-4 .globe-copy { background: #f8eee8; border-color: rgba(168, 98, 70, 0.4); }
+.globe-name { display: block; font-family: var(--font-display), sans-serif; font-size: 1.15rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: #1e2a4a; }
+.globe-cue { display: block; margin-top: 0.12rem; font-size: 0.9rem; font-weight: 600; line-height: 1.3; color: #1e2a4a; }
 @media (min-width: 768px) {
-  .globe-copy { max-width: 17rem; }
+  .globe-name { font-size: 1.35rem; }
+  .globe-cue { font-size: 1rem; }
+}
+@media (min-width: 1024px) {
   .globe-name { font-size: 1.7rem; }
   .globe-cue { font-size: 1.1rem; }
 }
