@@ -328,8 +328,8 @@ export function QuickBook({
         <span className="book-stars" aria-hidden />
         <span key={stage} className="gold-draw relative z-10 block h-1 w-24 bg-[#c9a44a]" />
         <div className="relative z-10">
-        <p className="mt-3 text-[11px] tracking-[0.22em] text-[#8a6a28] uppercase">{labels.quick}</p>
-        <h2 className="mt-1.5 max-w-3xl font-display text-3xl tracking-tight md:text-4xl">{labels.section}</h2>
+        <p className="mt-3 text-xs tracking-[0.22em] text-[#1e2a4a] uppercase">{labels.quick}</p>
+        <h2 className="mt-1.5 max-w-3xl font-display text-3xl tracking-tight text-[#1e2a4a] md:text-4xl">{labels.section}</h2>
         <style href="journey-globe">{JOURNEY_GLOBE}</style>
         {rank > 0 ? <Rail steps={steps} current={rank} onJump={jump} label={labels.journey} /> : null}
         <div className="stage-viewport relative mt-2">
@@ -841,10 +841,17 @@ const JOURNEY_GLOBE = `
 @keyframes sheen { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
-.book-stage,
-.book-stage[data-mode="gym"],
+.book-stage {
+  background: #d4e0ee;
+}
+.book-stage[data-mode="pitch"] {
+  background: #c5e0cc;
+}
+.book-stage[data-mode="gym"] {
+  background: #c5ddd9;
+}
 .book-stage[data-mode="pool"] {
-  background: #fffdf8;
+  background: #c5dce8;
 }
 .book-stars {
   position: absolute;
@@ -911,9 +918,17 @@ const JOURNEY_GLOBE = `
 .globe-btn:nth-child(3) .globe-spin { animation-duration: 6.5s; }
 .globe-pos-4 .globe-hold { animation-duration: 6.1s; animation-delay: -2.6s; }
 .globe-pos-4 .globe-spin { animation-duration: 9.5s; animation-direction: reverse; }
-.globe-copy { margin-top: 0.4rem; max-width: 16rem; padding: 0.35rem 0.7rem 0.4rem; border-radius: 0.7rem; background: #f6f1e7; border: 1px solid rgba(201, 164, 74, 0.45); box-shadow: 0 8px 18px -12px rgba(30, 42, 74, 0.28); text-align: center; }
+.globe-copy { margin-top: 0.4rem; max-width: 16rem; padding: 0.5rem 0.85rem 0.55rem; border-radius: 0.7rem; background: #fffdf8; border: 1px solid rgba(30, 42, 74, 0.14); box-shadow: 0 8px 18px -12px rgba(30, 42, 74, 0.28); text-align: center; }
+.globe-pos-1 { background: #c5e0cc; border: 1px solid rgba(74, 120, 90, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-1 .globe-copy { background: #fffdf8; border-color: rgba(74, 120, 90, 0.4); }
+.globe-pos-2 { background: #c5ddd9; border: 1px solid rgba(74, 120, 116, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-2 .globe-copy { background: #fffdf8; border-color: rgba(74, 120, 116, 0.4); }
+.globe-pos-3 { background: #c5dce8; border: 1px solid rgba(74, 126, 150, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-3 .globe-copy { background: #fffdf8; border-color: rgba(74, 126, 150, 0.4); }
+.globe-pos-4 { background: #ebcfc0; border: 1px solid rgba(168, 98, 70, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-4 .globe-copy { background: #fffdf8; border-color: rgba(168, 98, 70, 0.4); }
 .globe-name { display: block; font-family: var(--font-display), sans-serif; font-size: 1.55rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: #1e2a4a; }
-.globe-cue { display: block; margin-top: 0.12rem; font-size: 1.05rem; font-weight: 500; line-height: 1.3; color: #1e2a4a; opacity: 0.7; }
+.globe-cue { display: block; margin-top: 0.12rem; font-size: 1.05rem; font-weight: 600; line-height: 1.3; color: #1e2a4a; }
 @media (min-width: 768px) {
   .globe-copy { max-width: 17rem; }
   .globe-name { font-size: 1.7rem; }
