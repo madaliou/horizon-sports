@@ -889,10 +889,8 @@ const JOURNEY_GLOBE = `
   .planet-wrap .orbit-ring-b { width: 178%; }
   .globe-orbit { position: absolute; inset: 0; display: block; }
   .globe-pos-1 { position: absolute; top: 0; left: 50%; translate: -50% 0; transform-origin: center top; }
-  .globe-pos-2 { position: absolute; top: 48%; left: 1.35rem; translate: 0 -50%; transform-origin: left center; align-items: flex-start; }
-  .globe-pos-3 { position: absolute; top: 48%; right: 1.35rem; translate: 0 -50%; transform-origin: right center; align-items: flex-end; }
-  .globe-pos-2 .globe-copy { align-self: flex-start; text-align: left; }
-  .globe-pos-3 .globe-copy { align-self: flex-end; text-align: right; }
+  .globe-pos-2 { position: absolute; top: 48%; left: 1.35rem; translate: 0 -50%; transform-origin: left center; }
+  .globe-pos-3 { position: absolute; top: 48%; right: 1.35rem; translate: 0 -50%; transform-origin: right center; }
   .globe-pos-4 { position: absolute; bottom: 0; left: 50%; translate: -50% 0; transform-origin: center bottom; }
 }
 @media (min-width: 1280px) {
@@ -909,23 +907,23 @@ const JOURNEY_GLOBE = `
   .globe-orbit:hover .globe-btn, .globe-orbit:focus-within .globe-btn { transform: scale(0.92); }
   .globe-orbit:hover .globe-btn:hover, .globe-orbit:focus-within .globe-btn:focus-visible { z-index: 8; transform: scale(1.12); }
 }
-.globe-hold { position: relative; display: grid; place-items: center; width: clamp(4.4rem, 22vw, 6.5rem); height: clamp(4.4rem, 22vw, 6.5rem); animation: floaty 5.6s ease-in-out infinite; }
+.globe-hold { position: relative; display: grid; place-items: center; width: clamp(5.75rem, 30vw, 8rem); height: clamp(5.75rem, 30vw, 8rem); animation: floaty 5.6s ease-in-out infinite; }
 @media (min-width: 1024px) {
-  .globe-hold { width: clamp(6.75rem, 9.2vw, 8.85rem); height: clamp(6.75rem, 9.2vw, 8.85rem); }
+  .globe-hold { width: clamp(10.25rem, 14vw, 12.75rem); height: clamp(10.25rem, 14vw, 12.75rem); }
 }
 .globe-btn:nth-child(2) .globe-hold { animation-duration: 6.6s; animation-delay: -2.1s; }
 .globe-btn:nth-child(3) .globe-hold { animation-duration: 4.8s; animation-delay: -3.3s; }
 .globe-btn:hover .globe-hold, .globe-btn:focus-visible .globe-hold { animation-play-state: paused; }
 .globe-hold-sm { width: 4.25rem; height: 4.25rem; animation: none; flex: none; }
 .globe-spin { position: absolute; inset: 0; border-radius: 999px; background: conic-gradient(from 0deg, transparent 0 58%, rgba(201,164,74,0.75) 76%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); animation: spin 8s linear infinite; }
-.globe-photo { position: absolute; z-index: 1; left: 50%; top: 50%; width: 84%; height: auto; aspect-ratio: 1; translate: -50% -50%; border-radius: 999px; object-fit: cover; box-shadow: 0 12px 28px -14px rgba(8, 12, 24, 0.85); }
+.globe-photo { position: absolute; z-index: 1; left: 50%; top: 50%; width: 94%; height: auto; aspect-ratio: 1; translate: -50% -50%; border-radius: 999px; object-fit: cover; box-shadow: 0 12px 28px -14px rgba(8, 12, 24, 0.85); }
 .globe-btn:nth-child(2) .globe-spin { animation-duration: 11s; animation-direction: reverse; }
 .globe-btn:nth-child(3) .globe-spin { animation-duration: 6.5s; }
 .globe-pos-4 .globe-hold { animation-duration: 6.1s; animation-delay: -2.6s; }
 .globe-pos-4 .globe-spin { animation-duration: 9.5s; animation-direction: reverse; }
-.globe-copy { margin-top: 0.4rem; width: 100%; padding: 0.4rem 0.65rem 0.45rem; border-radius: 0.7rem; background: #fffdf8; border: 1px solid rgba(30, 42, 74, 0.14); box-shadow: 0 8px 18px -12px rgba(30, 42, 74, 0.28); text-align: center; }
+.globe-copy { margin-top: 0.28rem; width: 100%; padding: 0.28rem 0.5rem 0.32rem; border-radius: 0.65rem; background: #fffdf8; border: 1px solid rgba(30, 42, 74, 0.14); box-shadow: 0 8px 18px -12px rgba(30, 42, 74, 0.28); text-align: center; }
 @media (min-width: 1024px) {
-  .globe-copy { padding: 0.5rem 0.85rem 0.55rem; }
+  .globe-copy { padding: 0.32rem 0.6rem 0.36rem; }
 }
 .globe-pos-1,
 .globe-pos-2,
@@ -945,15 +943,15 @@ const JOURNEY_GLOBE = `
 .globe-pos-3 .globe-copy { background: #e4f2f8; border-color: rgba(58, 122, 158, 0.45); }
 .globe-pos-4 { background: #ebcfc0; border: 1px solid rgba(168, 98, 70, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
 .globe-pos-4 .globe-copy { background: #f8eee8; border-color: rgba(168, 98, 70, 0.4); }
-.globe-name { display: block; font-family: var(--font-display), sans-serif; font-size: 1.15rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: #1e2a4a; }
-.globe-cue { display: block; margin-top: 0.12rem; font-size: 0.9rem; font-weight: 600; line-height: 1.3; color: #1e2a4a; }
+.globe-name { display: block; font-family: var(--font-display), sans-serif; font-size: 0.92rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: #1e2a4a; }
+.globe-cue { display: block; margin-top: 0.08rem; font-size: 0.72rem; font-weight: 600; line-height: 1.25; color: #1e2a4a; }
 @media (min-width: 768px) {
-  .globe-name { font-size: 1.35rem; }
-  .globe-cue { font-size: 1rem; }
+  .globe-name { font-size: 1rem; }
+  .globe-cue { font-size: 0.78rem; }
 }
 @media (min-width: 1024px) {
-  .globe-name { font-size: 1.7rem; }
-  .globe-cue { font-size: 1.1rem; }
+  .globe-name { font-size: 1.12rem; }
+  .globe-cue { font-size: 0.82rem; }
 }
 .pitch-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; border-radius: 1.25rem; border: 1px solid rgba(201,164,74,0.3); background: #fffdf8; padding: 1rem 1.1rem; color: inherit; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease; }
 .pitch-card:hover, .pitch-card:focus-visible { transform: translateY(-6px); border-color: #c9a44a; background: #fff; }
