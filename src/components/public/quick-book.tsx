@@ -393,7 +393,7 @@ export function QuickBook({
 
         {stage === "pitches" ? (
           <div key="pitches" className={`${glide} flex min-h-[30rem] flex-col justify-center`}>
-            <p className="text-[11px] tracking-[0.18em] text-[#1e2a4a]/65 uppercase">{labels.pitch}</p>
+            <p className="text-xs tracking-[0.18em] text-[#1e2a4a] uppercase">{labels.pitch}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={labels.pitch}>
               {pitches.map((item, index) => (
                 <button
@@ -419,7 +419,7 @@ export function QuickBook({
                   </span>
                   <span className="min-w-0 text-left">
                     <span className="block font-display text-2xl leading-tight tracking-tight">{item.name}</span>
-                    <span className="mt-1 block text-sm text-[#1e2a4a]/65 tabular-nums">
+                    <span className="mt-1 block text-sm text-[#1e2a4a] tabular-nums">
                       {item.price !== null ? `${formatXof(item.price)} ${currency}` : labels.priceFollows}
                     </span>
                   </span>
@@ -447,7 +447,7 @@ export function QuickBook({
                 <button type="submit" className="sheen-btn inline-flex h-14 w-full max-w-xs items-center justify-center rounded-full bg-[#c9a44a] px-6 font-display text-xl text-[#1e2a4a]">
                   {labels.subscribe}
                 </button>
-                <p className="mx-auto mt-3 max-w-md text-[13px] leading-5 text-[#1e2a4a]/65">{labels.note}</p>
+                <p className="mx-auto mt-3 max-w-md text-sm leading-5 text-[#1e2a4a]">{labels.note}</p>
               </div>
             ) : null}
           </div>
@@ -481,7 +481,7 @@ export function QuickBook({
               </div>
               <div className="grid grid-cols-7 text-center">
                 {(locale === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["L", "M", "M", "J", "V", "S", "D"]).map((name, index) => (
-                  <span key={index} className="pb-2 text-[10px] tracking-[0.14em] text-[#1e2a4a]/40">
+                  <span key={index} className="pb-2 text-xs tracking-[0.14em] text-[#1e2a4a]">
                     {name}
                   </span>
                 ))}
@@ -507,7 +507,7 @@ export function QuickBook({
                         selected
                           ? "cursor-pointer bg-[#c9a44a] text-[#1e2a4a]"
                           : disabled
-                            ? "cursor-not-allowed text-[#1e2a4a]/25"
+                            ? "cursor-not-allowed text-[#1e2a4a]/45"
                             : "cursor-pointer text-[#1e2a4a] hover:bg-[#c9a44a]/25"
                       } ${today && !selected ? "shadow-[inset_0_0_0_1.5px_rgba(201,164,74,0.7)]" : ""}`}
                     >
@@ -523,17 +523,17 @@ export function QuickBook({
 
         {stage === "slots" && day ? (
           <div key={dayIso ?? "slots"} className={`${glide} flex min-h-[30rem] flex-col justify-center`}>
-            <p className="text-[11px] tracking-[0.16em] text-[#1e2a4a]/65 uppercase">{labels.slotLength}</p>
+            <p className="text-xs tracking-[0.16em] text-[#1e2a4a] uppercase">{labels.slotLength}</p>
             <p className="font-display mt-1 text-4xl leading-tight tracking-tight text-[#1e2a4a] capitalize md:text-5xl">{fullDate(day, intl)}</p>
-            {chosen ? <p className="mt-2 text-sm text-[#1e2a4a]/65">{chosen.name}</p> : null}
+            {chosen ? <p className="mt-2 text-base text-[#1e2a4a]">{chosen.name}</p> : null}
             {hours.length === 0 ? (
-              <p className="mt-6 text-sm leading-6 text-[#1e2a4a]/65">{labels.noSlots}</p>
+              <p className="mt-6 text-base leading-6 text-[#1e2a4a]">{labels.noSlots}</p>
             ) : (
               <>
-                <p className="mt-3 text-sm text-[#1e2a4a]/65">
+                <p className="mt-3 text-base text-[#1e2a4a]">
                   {freeCount} {freeCount > 1 ? labels.manyFree : labels.oneFree}
                   {reservedCount > 0 ? (
-                    <span className="text-[#7a2e28]">
+                    <span className="font-medium text-[#5a1e1c]">
                       {` · ${reservedCount} ${reservedCount > 1 ? labels.manyReserved : labels.oneReserved}`}
                     </span>
                   ) : null}
@@ -558,7 +558,7 @@ export function QuickBook({
                         <span className="text-sm leading-none tabular-nums">
                           {clockFromMinutes(item)} – {clockFromMinutes(item + 90)}
                         </span>
-                        <span className={`text-[11px] tracking-[0.14em] uppercase ${reserved ? "font-medium text-[#7a2e28]" : "text-[#1e2a4a]/65"}`}>
+                        <span className={`text-xs tracking-[0.14em] uppercase ${reserved ? "font-semibold text-[#4a1816]" : "text-[#1e2a4a]"}`}>
                           {reserved ? labels.reserved : labels.free}
                         </span>
                       </button>
@@ -573,24 +573,24 @@ export function QuickBook({
         {stage === "commit" && chosen && day && hour !== null ? (
           <div key="commit" className={`${glide} relative flex min-h-[30rem] flex-col items-center justify-center overflow-hidden text-center`}>
             <span className="orbit-ring orbit-ring-b" aria-hidden />
-            <p className="relative text-[11px] tracking-[0.18em] text-[#1e2a4a]/65 uppercase">{labels.slotLength}</p>
-            <h3 className="relative mt-3 max-w-3xl font-display text-4xl tracking-tight md:text-6xl">{chosen.name}</h3>
+            <p className="relative text-xs tracking-[0.18em] text-[#1e2a4a] uppercase">{labels.slotLength}</p>
+            <h3 className="relative mt-3 max-w-3xl font-display text-4xl tracking-tight text-[#1e2a4a] md:text-6xl">{chosen.name}</h3>
             <p className="relative mt-4 text-xl text-[#1e2a4a] capitalize">{fullDate(day, intl)}</p>
-            <p className="relative mt-1 font-display text-3xl tabular-nums">
+            <p className="relative mt-1 font-display text-3xl text-[#1e2a4a] tabular-nums">
               {clockFromMinutes(hour)} – {clockFromMinutes(hour + 90)}
             </p>
             {chosen.price !== null ? (
               <p className="relative mt-6 font-display text-5xl tracking-tight text-[#1e2a4a] tabular-nums">
-                {formatXof(chosen.price)} <span className="text-2xl text-[#1e2a4a]/65">{currency}</span>
+                {formatXof(chosen.price)} <span className="text-2xl text-[#1e2a4a]">{currency}</span>
               </p>
             ) : (
-              <p className="relative mt-6 text-sm text-[#1e2a4a]/65">{labels.priceFollows}</p>
+              <p className="relative mt-6 text-base text-[#1e2a4a]">{labels.priceFollows}</p>
             )}
             <button type="submit" className="sheen-btn relative mt-8 inline-flex h-14 w-full max-w-xs items-center justify-center rounded-full bg-[#c9a44a] px-6 font-display text-xl text-[#1e2a4a]">
               {labels.reserve}
             </button>
-            <p className="relative mt-4 max-w-md text-[13px] leading-5 text-[#1e2a4a]/65">{labels.note}</p>
-            <p className="relative text-[13px] leading-5 text-[#1e2a4a]/65">{labels.locksAfterPay}</p>
+            <p className="relative mt-4 max-w-md text-sm leading-5 text-[#1e2a4a]">{labels.note}</p>
+            <p className="relative text-sm leading-5 text-[#1e2a4a]">{labels.locksAfterPay}</p>
           </div>
         ) : null}
         </div>
@@ -600,7 +600,7 @@ export function QuickBook({
           </p>
         ) : null}
         <div className="mt-6 border-t border-[#1e2a4a]/10 pt-4">
-          <a href={locale === "en" ? "/en/recu" : "/recu"} className="text-sm text-[#1e2a4a]/65">
+          <a href={locale === "en" ? "/en/recu" : "/recu"} className="text-sm text-[#1e2a4a]">
             {labels.findReceipt}
           </a>
         </div>
@@ -735,12 +735,12 @@ function Rail({ steps, current, onJump, label }: { steps: string[]; current: num
             >
               <span
                 className={`grid size-7 place-items-center rounded-full font-display text-xs ${
-                  active ? "bg-[#c9a44a] text-[#1e2a4a]" : done ? "bg-[#3b6ba8] text-[#fffdf8]" : "bg-[#1e2a4a]/10 text-[#1e2a4a]/40"
+                  active ? "bg-[#c9a44a] text-[#1e2a4a]" : done ? "bg-[#3b6ba8] text-[#fffdf8]" : "bg-[#1e2a4a]/15 text-[#1e2a4a]"
                 }`}
               >
                 {index + 1}
               </span>
-              <span className={`text-sm tracking-[0.08em] uppercase ${active ? "text-[#1e2a4a]" : "text-[#1e2a4a]/65"}`}>{step}</span>
+              <span className="text-sm tracking-[0.08em] text-[#1e2a4a] uppercase">{step}</span>
             </button>
             {index < steps.length - 1 ? <span className={`rail-line ${done ? "is-done" : ""}`} aria-hidden /> : null}
           </div>
@@ -779,7 +779,7 @@ function OfferChoices({
   return (
     <div className="grid gap-8">
       <section>
-        <p className="mb-3 text-[11px] tracking-[0.16em] text-[#1e2a4a]/65 uppercase">{labels.bySession}</p>
+        <p className="mb-3 text-xs tracking-[0.16em] text-[#1e2a4a] uppercase">{labels.bySession}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {sessions.map((item, index) => (
             <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} delay={index * 70} />
@@ -787,7 +787,7 @@ function OfferChoices({
         </div>
       </section>
       <section>
-        <p className="mb-3 text-[11px] tracking-[0.16em] text-[#1e2a4a]/65 uppercase">{labels.byPlan}</p>
+        <p className="mb-3 text-xs tracking-[0.16em] text-[#1e2a4a] uppercase">{labels.byPlan}</p>
         <div className="grid gap-3 sm:grid-cols-3">
           {plans.map((item, index) => (
             <OfferCard key={item.code} item={item} active={item.code === selected} currency={currency} onSelect={onSelect} delay={180 + index * 70} />
@@ -817,14 +817,14 @@ function OfferCard({
       aria-pressed={active}
       onClick={() => onSelect(item.code)}
       className={`offer-card slot-pop flex min-w-0 cursor-pointer flex-col items-start rounded-2xl border px-4 py-5 text-left ${
-        active ? "border-[#c9a44a] bg-[#c9a44a] text-[#1e2a4a]" : "border-[#c9a44a]/30 bg-[#f6f1e7] text-[#1e2a4a]"
+        active ? "border-[#c9a44a] bg-[#c9a44a] text-[#1e2a4a]" : "border-[#c9a44a]/30 bg-[#fffdf8] text-[#1e2a4a]"
       }`}
       style={{ animationDelay: `${delay}ms` }}
     >
-      <span className="text-sm leading-5">{item.name}</span>
-      <span className="mt-3 font-display text-3xl leading-none tracking-tight tabular-nums">{formatXof(item.price)}</span>
-      <span className="mt-2 text-[11px] tracking-[0.12em] uppercase opacity-70">{currency}</span>
-      {item.detail ? <span className="mt-2 text-xs opacity-70">{item.detail}</span> : null}
+      <span className="text-base leading-5 text-[#1e2a4a]">{item.name}</span>
+      <span className="mt-3 font-display text-3xl leading-none tracking-tight text-[#1e2a4a] tabular-nums">{formatXof(item.price)}</span>
+      <span className="mt-2 text-xs tracking-[0.12em] text-[#1e2a4a] uppercase">{currency}</span>
+      {item.detail ? <span className="mt-2 text-sm text-[#1e2a4a]">{item.detail}</span> : null}
     </button>
   )
 }
@@ -934,12 +934,12 @@ const JOURNEY_GLOBE = `
   .globe-name { font-size: 1.7rem; }
   .globe-cue { font-size: 1.1rem; }
 }
-.pitch-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; border-radius: 1.25rem; border: 1px solid rgba(201,164,74,0.3); background: #f6f1e7; padding: 1rem 1.1rem; color: inherit; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease; }
+.pitch-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; border-radius: 1.25rem; border: 1px solid rgba(201,164,74,0.3); background: #fffdf8; padding: 1rem 1.1rem; color: inherit; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease; }
 .pitch-card:hover, .pitch-card:focus-visible { transform: translateY(-6px); border-color: #c9a44a; background: #fff; }
 .slot-pop { animation: slot-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.slot-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; border-radius: 1rem; border: 1px solid rgba(201,164,74,0.3); background: #f6f1e7; padding: 0.95rem 0.8rem; text-align: left; color: inherit; cursor: pointer; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease; }
+.slot-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; border-radius: 1rem; border: 1px solid rgba(201,164,74,0.3); background: #fffdf8; padding: 0.95rem 0.8rem; text-align: left; color: #1e2a4a; cursor: pointer; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease; }
 .slot-tile:hover:not(:disabled), .slot-tile:focus-visible { transform: translateY(-4px); border-color: #c9a44a; }
-.slot-tile.is-taken { cursor: not-allowed; border-color: #d46a5c; background: #f8e4e0; color: #7a2e28; box-shadow: inset 0 0 0 1px rgba(155, 44, 44, 0.12); }
+.slot-tile.is-taken { cursor: not-allowed; border-color: #a83c36; background: #d4a49c; color: #4a1816; box-shadow: inset 0 0 0 1px rgba(74, 24, 22, 0.18); }
 .offer-card { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease, box-shadow 280ms ease; }
 .offer-card:hover, .offer-card:focus-visible { transform: translateY(-6px); border-color: #c9a44a; }
 .offer-card[aria-pressed="true"] { transform: translateY(-6px); box-shadow: 0 16px 32px -24px rgba(28,36,56,0.45); }
