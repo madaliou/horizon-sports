@@ -334,7 +334,7 @@ export function QuickBook({
         {rank > 0 ? <Rail steps={steps} current={rank} onJump={jump} label={labels.journey} /> : null}
         <div className="stage-viewport relative mt-2">
         {stage === "gate" ? (
-        <div key="gate" className={`${glide} gate globe-scene`}>
+        <div key="gate" className={`${motion === "back" ? "screen-back" : ""} gate globe-scene`}>
           <span className="orbit-belt" aria-hidden />
           <div className="planet-wrap" aria-hidden>
             <span className="orbit-ring orbit-ring-a" />
@@ -734,8 +734,8 @@ function Rail({ steps, current, onJump, label }: { steps: string[]; current: num
               className={`flex items-center gap-2 rounded-full px-1.5 py-1 ${done ? "cursor-pointer" : "cursor-default"}`}
             >
               <span
-                className={`grid size-7 place-items-center rounded-full font-display text-xs ${
-                  active ? "bg-[#c9a44a] text-[#1e2a4a]" : done ? "bg-[#3b6ba8] text-[#fffdf8]" : "bg-[#1e2a4a]/15 text-[#1e2a4a]"
+                className={`rail-dot grid size-7 place-items-center rounded-full font-display text-xs ${
+                  active ? "is-active" : done ? "is-done" : "is-todo"
                 }`}
               >
                 {index + 1}
@@ -817,7 +817,7 @@ function OfferCard({
       aria-pressed={active}
       onClick={() => onSelect(item.code)}
       className={`offer-card slot-pop flex min-w-0 cursor-pointer flex-col items-start rounded-2xl border px-4 py-5 text-left ${
-        active ? "border-[#c9a44a] bg-[#c9a44a] text-[#1e2a4a]" : "border-[#c9a44a]/30 bg-[#fffdf8] text-[#1e2a4a]"
+        active ? "border-[#c9a44a] bg-[#c9a44a] text-[#1e2a4a]" : "text-[#1e2a4a]"
       }`}
       style={{ animationDelay: `${delay}ms` }}
     >
@@ -837,6 +837,18 @@ const JOURNEY_GLOBE = `
 @keyframes drift { 50% { transform: translate(-36px, 28px) scale(1.08); } }
 @keyframes screen-forward { from { opacity: 0; transform: translate3d(72px, 18px, 0) rotateY(-12deg) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes screen-back { from { opacity: 0; transform: translate3d(-72px, 14px, 0) rotateY(12deg) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes planet-in { from { opacity: 0; transform: scale(0.42) rotate(-18deg); } 70% { opacity: 1; transform: scale(1.06) rotate(2deg); } to { opacity: 1; transform: none; } }
+@keyframes globe-bounce {
+  0% { opacity: 0; transform: translate3d(0, -28rem, 0); animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19); }
+  14% { opacity: 1; }
+  46% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+  60% { transform: translate3d(0, -3.6rem, 0); animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19); }
+  74% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+  84% { transform: translate3d(0, -1.55rem, 0); animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19); }
+  92% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+  96% { transform: translate3d(0, -0.5rem, 0); animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19); }
+  100% { opacity: 1; transform: none; }
+}
 @keyframes dock-in { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @keyframes sheen { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } to { opacity: 1; transform: none; } }
@@ -844,14 +856,20 @@ const JOURNEY_GLOBE = `
 .book-stage {
   background: #d4e0ee;
 }
+.book-stage[data-mode="gate"] {
+  padding-top: 2.75rem;
+}
 .book-stage[data-mode="pitch"] {
   background: #9ecaaa;
+  border-color: rgba(62, 122, 78, 0.38);
 }
 .book-stage[data-mode="gym"] {
   background: #e4d4a0;
+  border-color: rgba(168, 138, 58, 0.4);
 }
 .book-stage[data-mode="pool"] {
   background: #8fc4dc;
+  border-color: rgba(58, 122, 158, 0.4);
 }
 .book-stars {
   position: absolute;
@@ -864,7 +882,7 @@ const JOURNEY_GLOBE = `
 .screen-forward { animation: screen-forward 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: center center; }
 .screen-back { animation: screen-back 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: center center; }
 .globe-scene { position: relative; display: flex; width: 100%; min-height: 0; margin-inline: 0; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
-.planet-wrap { position: relative; z-index: 1; width: 7.5rem; height: 7.5rem; flex: none; }
+.planet-wrap { position: relative; z-index: 1; width: 7.5rem; height: 7.5rem; flex: none; animation: planet-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .planet { position: absolute; inset: 12%; border-radius: 999px; background: radial-gradient(circle at 32% 26%, #fff8ea 0%, #e4d4a8 26%, #c9a44a 58%, #1e2a4a 86%); box-shadow: inset -22px -16px 32px rgba(30,42,74,0.42), 0 0 0 1px rgba(201,164,74,0.45), 0 20px 40px -18px rgba(30,42,74,0.22); overflow: hidden; }
 .planet-wrap::after { content: ""; position: absolute; inset: -2%; border-radius: 999px; pointer-events: none; }
 .equator { position: absolute; left: -8%; right: -8%; top: 46%; height: 18%; border-radius: 50%; border: 1px solid rgba(201,164,74,0.45); }
@@ -900,6 +918,11 @@ const JOURNEY_GLOBE = `
   .globe-pos-3 { right: 1.75rem; }
 }
 .globe-btn { z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 0; color: inherit; padding: 0.25rem; text-decoration: none; transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+.globe-scene .globe-btn { animation: globe-bounce 1.05s linear backwards; }
+.globe-scene .globe-pos-1 { animation-delay: 0.08s; z-index: 3; }
+.globe-scene .globe-pos-2 { animation-delay: 1.16s; z-index: 4; }
+.globe-scene .globe-pos-3 { animation-delay: 2.24s; z-index: 5; }
+.globe-scene .globe-pos-4 { animation-delay: 3.32s; z-index: 6; }
 @media (max-width: 767px) {
   .globe-btn { position: relative; }
 }
@@ -907,19 +930,19 @@ const JOURNEY_GLOBE = `
   .globe-orbit:hover .globe-btn, .globe-orbit:focus-within .globe-btn { transform: scale(0.92); }
   .globe-orbit:hover .globe-btn:hover, .globe-orbit:focus-within .globe-btn:focus-visible { z-index: 8; transform: scale(1.12); }
 }
-.globe-hold { position: relative; display: grid; place-items: center; width: clamp(5.75rem, 30vw, 8rem); height: clamp(5.75rem, 30vw, 8rem); animation: floaty 5.6s ease-in-out infinite; }
+.globe-hold { position: relative; display: grid; place-items: center; width: clamp(5.75rem, 30vw, 8rem); height: clamp(5.75rem, 30vw, 8rem); animation: floaty 5.6s ease-in-out 4.5s infinite; }
 @media (min-width: 1024px) {
   .globe-hold { width: clamp(10.25rem, 14vw, 12.75rem); height: clamp(10.25rem, 14vw, 12.75rem); }
 }
-.globe-btn:nth-child(2) .globe-hold { animation-duration: 6.6s; animation-delay: -2.1s; }
-.globe-btn:nth-child(3) .globe-hold { animation-duration: 4.8s; animation-delay: -3.3s; }
+.globe-btn:nth-child(2) .globe-hold { animation-duration: 6.6s; animation-delay: 4.5s; }
+.globe-btn:nth-child(3) .globe-hold { animation-duration: 4.8s; animation-delay: 4.5s; }
 .globe-btn:hover .globe-hold, .globe-btn:focus-visible .globe-hold { animation-play-state: paused; }
 .globe-hold-sm { width: 4.25rem; height: 4.25rem; animation: none; flex: none; }
 .globe-spin { position: absolute; inset: 0; border-radius: 999px; background: conic-gradient(from 0deg, transparent 0 58%, rgba(201,164,74,0.75) 76%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); animation: spin 8s linear infinite; }
 .globe-photo { position: absolute; z-index: 1; left: 50%; top: 50%; width: 94%; height: auto; aspect-ratio: 1; translate: -50% -50%; border-radius: 999px; object-fit: cover; box-shadow: 0 12px 28px -14px rgba(8, 12, 24, 0.85); }
 .globe-btn:nth-child(2) .globe-spin { animation-duration: 11s; animation-direction: reverse; }
 .globe-btn:nth-child(3) .globe-spin { animation-duration: 6.5s; }
-.globe-pos-4 .globe-hold { animation-duration: 6.1s; animation-delay: -2.6s; }
+.globe-pos-4 .globe-hold { animation-duration: 6.1s; animation-delay: 4.5s; }
 .globe-pos-4 .globe-spin { animation-duration: 9.5s; animation-direction: reverse; }
 .globe-copy { margin-top: 0.28rem; width: 100%; padding: 0.28rem 0.5rem 0.32rem; border-radius: 0.65rem; background: #fffdf8; border: 1px solid rgba(30, 42, 74, 0.14); box-shadow: 0 8px 18px -12px rgba(30, 42, 74, 0.28); text-align: center; }
 @media (min-width: 1024px) {
@@ -953,15 +976,25 @@ const JOURNEY_GLOBE = `
   .globe-name { font-size: 1.12rem; }
   .globe-cue { font-size: 0.82rem; }
 }
-.pitch-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; border-radius: 1.25rem; border: 1px solid rgba(201,164,74,0.3); background: #fffdf8; padding: 1rem 1.1rem; color: inherit; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease; }
-.pitch-card:hover, .pitch-card:focus-visible { transform: translateY(-6px); border-color: #c9a44a; background: #fff; }
+.pitch-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; border-radius: 1.25rem; border: 1px solid rgba(62, 122, 78, 0.45); background: #e8f4ec; padding: 1rem 1.1rem; color: inherit; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease; }
+.pitch-card:hover, .pitch-card:focus-visible { transform: translateY(-6px); border-color: #2f6a42; background: #f4faf6; }
 .slot-pop { animation: slot-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.slot-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; border-radius: 1rem; border: 1px solid rgba(201,164,74,0.3); background: #fffdf8; padding: 0.95rem 0.8rem; text-align: left; color: #1e2a4a; cursor: pointer; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease; }
-.slot-tile:hover:not(:disabled), .slot-tile:focus-visible { transform: translateY(-4px); border-color: #c9a44a; }
+.slot-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; border-radius: 1rem; border: 1px solid rgba(62, 122, 78, 0.45); background: #e8f4ec; padding: 0.95rem 0.8rem; text-align: left; color: #1e2a4a; cursor: pointer; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease; }
+.slot-tile:hover:not(:disabled), .slot-tile:focus-visible { transform: translateY(-4px); border-color: #2f6a42; background: #f4faf6; }
 .slot-tile.is-taken { cursor: not-allowed; border-color: #a83c36; background: #d4a49c; color: #4a1816; box-shadow: inset 0 0 0 1px rgba(74, 24, 22, 0.18); }
-.offer-card { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease, box-shadow 280ms ease; }
+.offer-card { border-color: rgba(201,164,74,0.3); background: #fffdf8; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease, box-shadow 280ms ease; }
+.book-stage[data-mode="gym"] .offer-card:not([aria-pressed="true"]) { background: #f8f4e4; border-color: rgba(168, 138, 58, 0.45); }
+.book-stage[data-mode="pool"] .offer-card:not([aria-pressed="true"]) { background: #e4f2f8; border-color: rgba(58, 122, 158, 0.45); }
 .offer-card:hover, .offer-card:focus-visible { transform: translateY(-6px); border-color: #c9a44a; }
-.offer-card[aria-pressed="true"] { transform: translateY(-6px); box-shadow: 0 16px 32px -24px rgba(28,36,56,0.45); }
+.book-stage[data-mode="gym"] .offer-card:hover:not([aria-pressed="true"]), .book-stage[data-mode="gym"] .offer-card:focus-visible:not([aria-pressed="true"]) { border-color: #8a6d28; background: #fbf8ee; }
+.book-stage[data-mode="pool"] .offer-card:hover:not([aria-pressed="true"]), .book-stage[data-mode="pool"] .offer-card:focus-visible:not([aria-pressed="true"]) { border-color: #2a6d8c; background: #f3fafc; }
+.offer-card[aria-pressed="true"] { transform: translateY(-6px); border-color: #c9a44a; background: #c9a44a; box-shadow: 0 16px 32px -24px rgba(28,36,56,0.45); }
+.rail-dot.is-active { background: #c9a44a; color: #1e2a4a; }
+.rail-dot.is-done { background: #3b6ba8; color: #fffdf8; }
+.rail-dot.is-todo { background: rgba(30,42,74,0.15); color: #1e2a4a; }
+.book-stage[data-mode="pitch"] .rail-dot.is-done { background: #2f6a42; }
+.book-stage[data-mode="gym"] .rail-dot.is-done { background: #8a6d28; }
+.book-stage[data-mode="pool"] .rail-dot.is-done { background: #2a6d8c; }
 .commit-dock { animation: dock-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .rail-line { display: block; height: 1px; width: 1.25rem; background: rgba(30,42,74,0.12); }
 .rail-line.is-done { background: #c9a44a; transform-origin: left center; animation: gold-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -970,7 +1003,7 @@ const JOURNEY_GLOBE = `
 .dialog-in { animation: dialog-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .veil-in { animation: veil-in 0.35s ease both; }
 @media (prefers-reduced-motion: reduce) {
-  .gold-draw, .slot-pop, .screen-forward, .screen-back, .orbit-ring-a, .orbit-ring-b, .globe-hold, .globe-spin, .meridian, .book-glow, .commit-dock, .rail-line.is-done, .sheen-btn::after, .dialog-in, .veil-in { animation: none; }
+  .gold-draw, .slot-pop, .screen-forward, .screen-back, .orbit-ring-a, .orbit-ring-b, .globe-hold, .globe-spin, .meridian, .book-glow, .commit-dock, .rail-line.is-done, .sheen-btn::after, .dialog-in, .veil-in, .planet-wrap, .globe-scene .globe-btn { animation: none; }
   .book-stage, .pitch-card, .slot-tile, .offer-card, .globe-btn, .globe-hold { transition: none; }
   .globe-orbit:hover .globe-btn, .globe-orbit:focus-within .globe-btn, .globe-orbit:hover .globe-btn:hover, .globe-orbit:focus-within .globe-btn:focus-visible, .pitch-card:hover, .pitch-card:focus-visible, .slot-tile:hover:not(:disabled), .offer-card:hover, .offer-card:focus-visible, .offer-card[aria-pressed="true"] { transform: none; }
 }
