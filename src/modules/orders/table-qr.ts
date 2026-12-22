@@ -2,10 +2,10 @@ import "server-only"
 
 import QRCode from "qrcode"
 
-import { getEnv } from "@/lib/env"
+import { appOrigin } from "@/lib/env"
 
 export function tableOrderUrl(token: string) {
-  return `${new URL(getEnv().APP_URL).origin}/menu?table=${encodeURIComponent(token)}`
+  return `${appOrigin()}/menu?table=${encodeURIComponent(token)}`
 }
 
 export async function tableQr(token: string) {

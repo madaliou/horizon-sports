@@ -27,3 +27,8 @@ export function getEnv(): AppEnv {
   cached = parsed.data
   return cached
 }
+
+/** Origine publique du site, sans chemin. Les retours FedaPay doivent rester sur cette origine. */
+export function appOrigin() {
+  return new URL(getEnv().APP_URL).origin
+}

@@ -5,8 +5,25 @@ import type { NextRequest } from "next/server"
 import { localePath, type Locale } from "@/i18n/config"
 import { ACCESS_COOKIE } from "@/lib/auth/constants"
 
+const misplacedPaymentReturns: Record<string, string> = {
+  "/connexion/paiement/abonnement": "/paiement/abonnement",
+  "/connexion/paiement/commande": "/paiement/commande",
+  "/connexion/en/paiement/abonnement": "/en/paiement/abonnement",
+  "/connexion/en/paiement/commande": "/en/paiement/commande",
+  "/en/connexion/paiement/abonnement": "/en/paiement/abonnement",
+  "/en/connexion/paiement/commande": "/en/paiement/commande",
+  "/fr/connexion/paiement/abonnement": "/paiement/abonnement",
+  "/fr/connexion/paiement/commande": "/paiement/commande",
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const paymentReturn = misplacedPaymentReturns[pathname.endsWith("/") ? pathname.slice(0, -1) : pathname]
+  if (paymentReturn) {
+    const url = request.nextUrl.clone()
+    url.pathname = paymentReturn
+    return NextResponse.redirect(url)
+  }
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return (await hasSession(request)) ? NextResponse.next() : redirectToLogin(request, "fr")

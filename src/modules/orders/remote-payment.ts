@@ -3,7 +3,7 @@ import "server-only"
 import { randomBytes } from "node:crypto"
 
 import { auditWrite } from "@/lib/audit"
-import { getEnv } from "@/lib/env"
+import { appOrigin } from "@/lib/env"
 import { prisma } from "@/lib/prisma"
 import { createCheckout, readTransaction } from "@/modules/payments/fedapay"
 import { paymentMode, tmoneyStatus } from "@/modules/payments/paygate"
@@ -33,7 +33,7 @@ export async function openRemotePayment(ticket: TicketForPayment): Promise<{ ok:
   const checkout = await createCheckout({
     amount: ticket.totalAmount,
     description: `Horizon Sports · ${ticket.reference} · ${reference}`,
-    callbackUrl: `${getEnv().APP_URL}${prefix}/paiement/commande?ref=${reference}`,
+    callbackUrl: `${appOrigin()}${prefix}/paiement/commande?ref=${reference}`,
     firstName: ticket.phone,
     lastName: ticket.phone,
     phone: ticket.national,
