@@ -28,6 +28,7 @@ const NAV: { href: string; label: string; icon: AdminIconName; exact?: boolean; 
       { href: "/admin/stock/corrections", label: "Corrections" },
     ],
   },
+  { href: "/admin/paiements", icon: "paiements", label: "Paiements", permission: "payment.view" },
   { href: "/admin/clients", icon: "clients", label: "Clients", permission: "customer.view" },
   { href: "/admin/utilisateurs", icon: "utilisateurs", label: "Utilisateurs", permission: "user.manage" },
   { href: "/admin/journal", icon: "journal", label: "Journal", permission: "audit.view" },

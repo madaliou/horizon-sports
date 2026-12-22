@@ -33,6 +33,8 @@ const ACTION_LABELS: Record<string, string> = {
   "order.confirm": "Confirmation d’une commande",
   "order.paid_online": "Paiement en ligne reçu (commande à distance)",
   "subscription.paid_online": "Paiement FedaPay reçu (abonnement gym)",
+  "booking.paid_online": "Paiement FedaPay reçu (réservation de terrain)",
+  "pool.paid_online": "Paiement FedaPay reçu (accès piscine)",
   "order.ready": "Commande marquée prête",
   "order.pay": "Encaissement d’une commande",
   "order.cancel": "Annulation d’une commande",

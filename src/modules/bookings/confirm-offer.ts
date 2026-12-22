@@ -39,7 +39,7 @@ export async function confirmOffer(input: {
   const guest = { firstName: phone.e164, lastName: phone.e164, phone: phone.e164, name: phone.e164, country: phone.iso, national: phone.national, reference }
 
   if (parsed.data.place === "gym") return confirmGym(parsed.data.code, guest, locale)
-  return confirmPool(parsed.data.code, guest)
+  return confirmPool(parsed.data.code, guest, locale)
 }
 
 async function confirmGym(code: string, guest: Guest, locale: "fr" | "en") {
@@ -103,34 +103,57 @@ async function confirmGym(code: string, guest: Guest, locale: "fr" | "en") {
   return { ok: true, reference: guest.reference, payUrl: checkout.payUrl } as const
 }
 
-async function confirmPool(code: string, guest: Guest) {
+async function confirmPool(code: string, guest: Guest, locale: "fr" | "en") {
   const offer = await poolOffer(code)
   const facility = await prisma.facility.findFirst({
     where: { code: "POOL", isPublic: true, deletedAt: null, status: "ACTIVE" },
     select: { id: true },
   })
   if (!offer || !facility) return { ok: false, error: "closed" } as const
+  if (offer.amount <= 0) return { ok: false, error: "closed" } as const
+  if (fedapayMode() !== "fedapay") return { ok: false, error: "payment" } as const
   const visit = new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()))
   const next = new Date(visit.getTime() + 24 * 60 * 60 * 1000)
-  await prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx) => {
     const customer = await ensureCustomer(tx, guest)
     const link = await createPoolRecord(tx, offer, facility.id, customer.id, guest, visit, next)
     const payment = await tx.payment.create({
       data: {
         reference: guest.reference,
         customerId: customer.id,
-        method: "OTHER",
-        status: "SUCCESS",
+        method: "FEDAPAY",
+        status: "PENDING",
         currency: "XOF",
         amount: offer.amount,
-        paidAt: new Date(),
         ...link,
       },
       select: { id: true },
     })
-    await tx.receipt.create({ data: { number: guest.reference, paymentId: payment.id } })
+    return { paymentId: payment.id, link }
   })
-  return { ok: true, reference: guest.reference } as const
+
+  const prefix = locale === "en" ? "/en" : ""
+  const checkout = await createGymCheckout({
+    amount: offer.amount,
+    description: `Horizon Sports · ${offer.name} · ${guest.reference}`,
+    callbackUrl: `${appOrigin()}${prefix}/paiement/piscine?ref=${guest.reference}`,
+    firstName: guest.firstName,
+    lastName: guest.lastName,
+    phone: guest.national,
+    country: guest.country,
+  })
+  if (!checkout.ok) {
+    await prisma.$transaction(async (tx) => {
+      await tx.payment.update({ where: { id: created.paymentId }, data: { status: "FAILED" } })
+      await tx.paymentAttempt.create({ data: { paymentId: created.paymentId, status: "FAILED", detail: checkout.detail.slice(0, 500) } })
+    })
+    return { ok: false, error: "payment" } as const
+  }
+  await prisma.payment.update({ where: { id: created.paymentId }, data: { providerRef: checkout.transactionId } })
+  await prisma.paymentAttempt.create({
+    data: { paymentId: created.paymentId, status: "PENDING", detail: `FedaPay ${checkout.transactionId}` },
+  })
+  return { ok: true, reference: guest.reference, payUrl: checkout.payUrl } as const
 }
 
 type Guest = { firstName: string; lastName: string; phone: string; name: string; country: string; national: string; reference: string }
@@ -163,7 +186,7 @@ async function createPoolRecord(
         visitDate: visit,
         amount: offer.amount,
         currency: "XOF",
-        status: "EXPECTED",
+        status: "CANCELLED",
         notes: offer.code,
       },
       select: { id: true },
@@ -182,7 +205,7 @@ async function createPoolRecord(
         partySize: 1,
         amount: offer.amount,
         currency: "XOF",
-        status: "EXPECTED",
+        status: "CANCELLED",
         notes: offer.code,
       },
       select: { id: true },
@@ -202,7 +225,7 @@ async function createPoolRecord(
       partySize: 1,
       amount: offer.amount,
       currency: "XOF",
-      validationStatus: "NOT_REQUIRED",
+      validationStatus: "REJECTED",
       extraInfo: offer.code,
     },
     select: { id: true },

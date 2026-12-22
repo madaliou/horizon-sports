@@ -92,6 +92,13 @@ const ICONS = {
       <path d="M6 11v8M18 11v8M12 11v8" />
     </>
   ),
+  paiements: (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <path d="M3 10h18" />
+      <path d="M7 14h4" />
+    </>
+  ),
   journal: (
     <>
       <path d="M8 4h11v16H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" />

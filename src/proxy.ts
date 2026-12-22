@@ -8,12 +8,20 @@ import { ACCESS_COOKIE } from "@/lib/auth/constants"
 const misplacedPaymentReturns: Record<string, string> = {
   "/connexion/paiement/abonnement": "/paiement/abonnement",
   "/connexion/paiement/commande": "/paiement/commande",
+  "/connexion/paiement/reservation": "/paiement/reservation",
+  "/connexion/paiement/piscine": "/paiement/piscine",
   "/connexion/en/paiement/abonnement": "/en/paiement/abonnement",
   "/connexion/en/paiement/commande": "/en/paiement/commande",
+  "/connexion/en/paiement/reservation": "/en/paiement/reservation",
+  "/connexion/en/paiement/piscine": "/en/paiement/piscine",
   "/en/connexion/paiement/abonnement": "/en/paiement/abonnement",
   "/en/connexion/paiement/commande": "/en/paiement/commande",
+  "/en/connexion/paiement/reservation": "/en/paiement/reservation",
+  "/en/connexion/paiement/piscine": "/en/paiement/piscine",
   "/fr/connexion/paiement/abonnement": "/paiement/abonnement",
   "/fr/connexion/paiement/commande": "/paiement/commande",
+  "/fr/connexion/paiement/reservation": "/paiement/reservation",
+  "/fr/connexion/paiement/piscine": "/paiement/piscine",
 }
 
 export async function proxy(request: NextRequest) {

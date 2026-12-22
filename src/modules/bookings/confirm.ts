@@ -5,9 +5,14 @@ import { randomBytes } from "node:crypto"
 import { connection } from "next/server"
 import { z } from "zod"
 
+import { appOrigin } from "@/lib/env"
 import { parsePhone, phoneLookupKeys } from "@/lib/phone"
 import { prisma } from "@/lib/prisma"
 import { BOOKING_HORIZON_DAYS, isSlotStart } from "@/modules/bookings/slots"
+import { createCheckout, fedapayMode } from "@/modules/payments/fedapay"
+
+/** La plage reste bloquée le temps du paiement FedaPay, puis se libère si le paiement n'aboutit pas. */
+const HOLD_MS = 30 * 60 * 1000
 
 const schema = z.object({
   slug: z.string().trim().min(1).max(80),
@@ -18,8 +23,8 @@ const schema = z.object({
 })
 
 export type ConfirmPitchResult =
-  | { ok: true; reference: string }
-  | { ok: false; error: "invalid" | "taken" | "closed" | "past" }
+  | { ok: true; reference: string; payUrl: string }
+  | { ok: false; error: "invalid" | "taken" | "closed" | "past" | "payment" }
 
 export async function confirmPitch(input: {
   slug: string
@@ -27,6 +32,7 @@ export async function confirmPitch(input: {
   time: string
   phone: string
   country?: string
+  locale?: "fr" | "en"
 }): Promise<ConfirmPitchResult> {
   await connection()
   const parsed = schema.safeParse(input)
@@ -53,6 +59,7 @@ export async function confirmPitch(input: {
     where: { slug: parsed.data.slug, isPublic: true, deletedAt: null, bookingMode: "EXCLUSIVE", status: "ACTIVE" },
     select: {
       id: true,
+      name: true,
       priceRules: {
         where: { active: true },
         select: { id: true, amount: true, validFrom: true, validTo: true },
@@ -60,14 +67,18 @@ export async function confirmPitch(input: {
     },
   })
   if (!facility) return { ok: false, error: "closed" }
+  if (fedapayMode() !== "fedapay") return { ok: false, error: "payment" }
 
   const tariff = soleTariff(facility.priceRules, startsAt)
+  if (tariff.amount <= 0) return { ok: false, error: "closed" }
   const reference = `HS-${randomBytes(4).toString("hex").toUpperCase()}`
   const [firstName, ...rest] = name.split(" ")
   const lastName = rest.join(" ") || firstName
+  const holdExpiresAt = new Date(now.getTime() + HOLD_MS)
+  let paymentId = ""
 
   try {
-    await prisma.$transaction(async (tx) => {
+    paymentId = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM Facility WHERE id = ${facility.id} FOR UPDATE`
       const closure = await tx.facilityClosure.findFirst({
         where: { facilityId: facility.id, startsAt: { lt: endsAt }, endsAt: { gt: startsAt } },
@@ -104,7 +115,8 @@ export async function confirmPitch(input: {
         data: {
           reference,
           kind: "FACILITY_SLOT",
-          status: "CONFIRMED",
+          status: "HOLD",
+          holdExpiresAt,
           facilityId: facility.id,
           customerId: customer.id,
           startsAt,
@@ -124,17 +136,14 @@ export async function confirmPitch(input: {
           reference,
           customerId: customer.id,
           bookingId: booking.id,
-          method: "OTHER",
-          status: "SUCCESS",
+          method: "FEDAPAY",
+          status: "PENDING",
           currency: "XOF",
           amount: tariff.amount,
-          paidAt: new Date(),
         },
         select: { id: true },
       })
-      await tx.receipt.create({
-        data: { number: reference, paymentId: payment.id },
-      })
+      return payment.id
     })
   } catch (error) {
     if (error instanceof Error && error.message === "taken") return { ok: false, error: "taken" }
@@ -142,7 +151,37 @@ export async function confirmPitch(input: {
     throw error
   }
 
-  return { ok: true, reference }
+  const locale = input.locale === "en" ? "en" : "fr"
+  const prefix = locale === "en" ? "/en" : ""
+  const checkout = await createCheckout({
+    amount: tariff.amount,
+    description: `Horizon Sports · ${facility.name} · ${reference}`,
+    callbackUrl: `${appOrigin()}${prefix}/paiement/reservation?ref=${reference}`,
+    firstName,
+    lastName,
+    phone: parsedPhone.national,
+    country: parsedPhone.iso,
+  })
+  if (!checkout.ok) {
+    await releaseHold(paymentId, reference, checkout.detail)
+    return { ok: false, error: "payment" }
+  }
+  await prisma.payment.update({ where: { id: paymentId }, data: { providerRef: checkout.transactionId } })
+  await prisma.paymentAttempt.create({
+    data: { paymentId, status: "PENDING", detail: `FedaPay ${checkout.transactionId}` },
+  })
+  return { ok: true, reference, payUrl: checkout.payUrl }
+}
+
+async function releaseHold(paymentId: string, reference: string, detail: string) {
+  await prisma.$transaction(async (tx) => {
+    await tx.payment.updateMany({ where: { id: paymentId, status: "PENDING" }, data: { status: "FAILED" } })
+    await tx.booking.updateMany({
+      where: { reference, status: "HOLD" },
+      data: { status: "CANCELLED", cancelledAt: new Date(), cancelReason: "Paiement en ligne indisponible." },
+    })
+    await tx.paymentAttempt.create({ data: { paymentId, status: "FAILED", detail: detail.slice(0, 500) } })
+  })
 }
 
 function soleTariff(

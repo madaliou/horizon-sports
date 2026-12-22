@@ -1,12 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { cancelClass, primaryClass, SiteDialog } from "@/components/site-dialog"
 import { formatXof } from "@/lib/money"
 import { Icon, markFor } from "./facility-icons"
+import { PaySpinner } from "./pay-spinner"
 import { PhoneField } from "./phone-field"
 import { confirmPitch } from "@/modules/bookings/confirm"
 import { confirmOffer } from "@/modules/bookings/confirm-offer"
@@ -89,9 +90,12 @@ export function QuickBook({
     byPlan: string
     payOfferTitle: string
     payOffer: string
+    payPoolTitle: string
+    payPool: string
     payGymTitle: string
     payGym: string
     payGymConfirm: string
+    payPending: string
     confirmedOffer: string
     unavailable: string
     paymentClosed: string
@@ -126,6 +130,14 @@ export function QuickBook({
     const current = new Date()
     setNow(current)
     setCursor({ year: current.getFullYear(), month: current.getMonth() })
+  }, [])
+
+  useEffect(() => {
+    function onShow(event: PageTransitionEvent) {
+      if (event.persisted) setPending(false)
+    }
+    window.addEventListener("pageshow", onShow)
+    return () => window.removeEventListener("pageshow", onShow)
   }, [])
 
   useEffect(() => {
@@ -258,8 +270,8 @@ export function QuickBook({
     const country = String(formData.get("country") ?? "")
     if (draft.kind === "offer") {
       const result = await confirmOffer({ place: draft.place, code: draft.code, phone, country, locale })
-      setPending(false)
       if (!result.ok) {
+        setPending(false)
         setPayError(result.error === "closed" ? labels.unavailable : result.error === "payment" ? labels.paymentClosed : labels.badContact)
         return
       }
@@ -267,6 +279,7 @@ export function QuickBook({
         window.location.assign(result.payUrl)
         return
       }
+      setPending(false)
       setReference(result.reference)
       setOfferCode(null)
       router.refresh()
@@ -278,18 +291,24 @@ export function QuickBook({
       time: clockFromMinutes(draft.minutes),
       phone,
       country,
+      locale,
     })
-    setPending(false)
     if (!result.ok) {
-      setPayError(result.error === "taken" ? labels.taken : result.error === "past" ? labels.past : result.error === "closed" ? labels.closed : labels.badContact)
+      setPending(false)
+      setPayError(
+        result.error === "taken"
+          ? labels.taken
+          : result.error === "past"
+            ? labels.past
+            : result.error === "closed"
+              ? labels.closed
+              : result.error === "payment"
+                ? labels.paymentClosed
+                : labels.badContact,
+      )
       return
     }
-    const start = atMinutes(draft.day, draft.minutes)
-    const end = atMinutes(draft.day, draft.minutes + 90)
-    setExtra((current) => [...current, { path: draft.path, start: start.toISOString(), end: end.toISOString() }])
-    setReference(result.reference)
-    setHour(null)
-    router.refresh()
+    window.location.assign(result.payUrl)
   }
 
   const reservedCount = day && chosen ? hours.filter((item) => overlaps(chosen.path, atMinutes(day, item), atMinutes(day, item + 90))).length : 0
@@ -620,9 +639,9 @@ export function QuickBook({
       <PayDialog
         labels={{
           ...labels,
-          payTitle: draft.kind === "offer" ? (draft.place === "gym" ? labels.payGymTitle : labels.payOfferTitle) : labels.payTitle,
-          payText: draft.kind === "offer" ? (draft.place === "gym" ? labels.payGym : labels.payOffer) : labels.payText,
-          payConfirm: draft.kind === "offer" && draft.place === "gym" ? labels.payGymConfirm : labels.payConfirm,
+          payTitle: draft.kind === "offer" ? (draft.place === "gym" ? labels.payGymTitle : labels.payPoolTitle) : labels.payTitle,
+          payText: draft.kind === "offer" ? (draft.place === "gym" ? labels.payGym : labels.payPool) : labels.payText,
+          payConfirm: draft.kind === "pitch" || draft.kind === "offer" ? labels.payGymConfirm : labels.payConfirm,
           confirmed: draft.kind === "offer" ? labels.confirmedOffer : labels.confirmed,
         }}
         summary={
@@ -664,6 +683,7 @@ function PayDialog({
     guestPhone: string
     guestCountry: string
     payConfirm: string
+    payPending: string
     close: string
     confirmed: string
     reference: string
@@ -677,8 +697,13 @@ function PayDialog({
   reference: string | null
   locale: "fr" | "en"
   onClose: () => void
-  onConfirm: (formData: FormData) => void
+  onConfirm: (formData: FormData) => void | Promise<void>
 }) {
+  const [, submit, submitting] = useActionState(async (_previous: null, formData: FormData) => {
+    await onConfirm(formData)
+    return null
+  }, null)
+  const busy = pending || submitting
   const receiptHref = `${locale === "en" ? "/en/recu" : "/recu"}?ref=${reference ?? ""}`
   if (reference) {
     return (
@@ -701,19 +726,20 @@ function PayDialog({
     )
   }
   return (
-    <SiteDialog title={labels.payTitle} text={labels.payText} onClose={onClose} locked={pending}>
+    <SiteDialog title={labels.payTitle} text={labels.payText} onClose={onClose} locked={busy}>
       <p className="mt-4 rounded-2xl bg-[#fbf6e4] px-4 py-3 text-base leading-6 text-[#1e2a4a]">{summary}</p>
-      <form action={onConfirm} className="mt-5 flex flex-col gap-5">
+      <form action={submit} className="mt-5 flex flex-col gap-5">
         <PhoneField label={labels.guestPhone} countryLabel={labels.guestCountry} locale={locale} />
         {error ? (
           <p role="alert" className="text-base text-[#9b2c2c]">
             {error}
           </p>
         ) : null}
-        <button type="submit" disabled={pending} className={primaryClass}>
-          {labels.payConfirm}
+        <button type="submit" disabled={busy} aria-busy={busy} className={`${primaryClass} disabled:cursor-wait disabled:opacity-100`}>
+          {busy ? <PaySpinner /> : null}
+          {busy ? labels.payPending : labels.payConfirm}
         </button>
-        <button type="button" onClick={onClose} disabled={pending} className={`${cancelClass} self-start`}>
+        <button type="button" onClick={onClose} disabled={busy} className={`${cancelClass} self-start`}>
           {labels.close}
         </button>
       </form>
