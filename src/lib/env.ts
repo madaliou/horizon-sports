@@ -8,6 +8,9 @@ const schema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32),
   APP_URL: z.url(),
   PAYGATE_API_KEY: z.string().trim().optional(),
+  FEDAPAY_ENV: z.enum(["sandbox", "live"]).optional(),
+  FEDAPAY_SECRET_KEY: z.string().trim().optional(),
+  FEDAPAY_PUBLIC_KEY: z.string().trim().optional(),
 })
 
 export type AppEnv = z.infer<typeof schema>

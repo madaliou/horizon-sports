@@ -4,9 +4,10 @@ import Link from "next/link"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
-import { cancelClass, fieldClass, primaryClass, SiteDialog } from "@/components/site-dialog"
+import { cancelClass, primaryClass, SiteDialog } from "@/components/site-dialog"
 import { formatXof } from "@/lib/money"
 import { Icon, markFor } from "./facility-icons"
+import { PhoneField } from "./phone-field"
 import { confirmPitch } from "@/modules/bookings/confirm"
 import { confirmOffer } from "@/modules/bookings/confirm-offer"
 import { BOOKING_HORIZON_DAYS, SLOT_MINUTES } from "@/modules/bookings/slots"
@@ -51,8 +52,8 @@ export function QuickBook({
     locksAfterPay: string
     payTitle: string
     payText: string
-    guestName: string
     guestPhone: string
+    guestCountry: string
     payConfirm: string
     close: string
     taken: string
@@ -88,8 +89,12 @@ export function QuickBook({
     byPlan: string
     payOfferTitle: string
     payOffer: string
+    payGymTitle: string
+    payGym: string
+    payGymConfirm: string
     confirmedOffer: string
     unavailable: string
+    paymentClosed: string
     barTitle: string
     barCue: string
   }
@@ -249,13 +254,17 @@ export function QuickBook({
     if (!draft || pending) return
     setPending(true)
     setPayError("")
-    const name = String(formData.get("name") ?? "")
     const phone = String(formData.get("phone") ?? "")
+    const country = String(formData.get("country") ?? "")
     if (draft.kind === "offer") {
-      const result = await confirmOffer({ place: draft.place, code: draft.code, name, phone })
+      const result = await confirmOffer({ place: draft.place, code: draft.code, phone, country, locale })
       setPending(false)
       if (!result.ok) {
-        setPayError(result.error === "closed" ? labels.unavailable : labels.badContact)
+        setPayError(result.error === "closed" ? labels.unavailable : result.error === "payment" ? labels.paymentClosed : labels.badContact)
+        return
+      }
+      if (result.payUrl) {
+        window.location.assign(result.payUrl)
         return
       }
       setReference(result.reference)
@@ -267,8 +276,8 @@ export function QuickBook({
       slug: draft.slug,
       date: isoDay(draft.day),
       time: clockFromMinutes(draft.minutes),
-      name,
       phone,
+      country,
     })
     setPending(false)
     if (!result.ok) {
@@ -611,8 +620,9 @@ export function QuickBook({
       <PayDialog
         labels={{
           ...labels,
-          payTitle: draft.kind === "offer" ? labels.payOfferTitle : labels.payTitle,
-          payText: draft.kind === "offer" ? labels.payOffer : labels.payText,
+          payTitle: draft.kind === "offer" ? (draft.place === "gym" ? labels.payGymTitle : labels.payOfferTitle) : labels.payTitle,
+          payText: draft.kind === "offer" ? (draft.place === "gym" ? labels.payGym : labels.payOffer) : labels.payText,
+          payConfirm: draft.kind === "offer" && draft.place === "gym" ? labels.payGymConfirm : labels.payConfirm,
           confirmed: draft.kind === "offer" ? labels.confirmedOffer : labels.confirmed,
         }}
         summary={
@@ -651,8 +661,8 @@ function PayDialog({
   labels: {
     payTitle: string
     payText: string
-    guestName: string
     guestPhone: string
+    guestCountry: string
     payConfirm: string
     close: string
     confirmed: string
@@ -694,14 +704,7 @@ function PayDialog({
     <SiteDialog title={labels.payTitle} text={labels.payText} onClose={onClose} locked={pending}>
       <p className="mt-4 rounded-2xl bg-[#fbf6e4] px-4 py-3 text-base leading-6 text-[#1e2a4a]">{summary}</p>
       <form action={onConfirm} className="mt-5 flex flex-col gap-5">
-        <label className="flex flex-col gap-2 text-base text-[#1e2a4a]">
-          {labels.guestName}
-          <input name="name" required autoFocus autoComplete="name" className={fieldClass} />
-        </label>
-        <label className="flex flex-col gap-2 text-base text-[#1e2a4a]">
-          {labels.guestPhone}
-          <input name="phone" type="tel" required autoComplete="tel" className={fieldClass} />
-        </label>
+        <PhoneField label={labels.guestPhone} countryLabel={labels.guestCountry} locale={locale} />
         {error ? (
           <p role="alert" className="text-base text-[#9b2c2c]">
             {error}

@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto"
 import { connection } from "next/server"
 import { z } from "zod"
 
+import { parsePhone, phoneLookupKeys } from "@/lib/phone"
 import { prisma } from "@/lib/prisma"
 import { BOOKING_HORIZON_DAYS, isSlotStart } from "@/modules/bookings/slots"
 
@@ -12,8 +13,8 @@ const schema = z.object({
   slug: z.string().trim().min(1).max(80),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: z.string().regex(/^\d{2}:\d{2}$/),
-  name: z.string().trim().min(2).max(120),
   phone: z.string().trim().min(8).max(32),
+  country: z.string().trim().optional().transform((value) => (value && value.length === 2 ? value : undefined)),
 })
 
 export type ConfirmPitchResult =
@@ -24,16 +25,17 @@ export async function confirmPitch(input: {
   slug: string
   date: string
   time: string
-  name: string
   phone: string
+  country?: string
 }): Promise<ConfirmPitchResult> {
   await connection()
   const parsed = schema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "invalid" }
 
-  const phone = parsed.data.phone.replace(/[^\d+]/g, "")
-  if (!/^\+?\d{8,15}$/.test(phone)) return { ok: false, error: "invalid" }
-  const name = parsed.data.name.replace(/\s+/g, " ").trim()
+  const parsedPhone = parsePhone(parsed.data.phone, parsed.data.country)
+  if (!parsedPhone) return { ok: false, error: "invalid" }
+  const phone = parsedPhone.e164
+  const name = phone
   const [hour, minute] = parsed.data.time.split(":").map(Number)
   const [year, month, day] = parsed.data.date.split("-").map(Number)
   if (!isSlotStart(hour, minute)) return { ok: false, error: "invalid" }
@@ -89,7 +91,7 @@ export async function confirmPitch(input: {
       if (blocked) throw new Error("taken")
 
       const existing = await tx.customer.findFirst({
-        where: { phone, deletedAt: null },
+        where: { phone: { in: phoneLookupKeys(phone) }, deletedAt: null },
         select: { id: true },
       })
       const customer =

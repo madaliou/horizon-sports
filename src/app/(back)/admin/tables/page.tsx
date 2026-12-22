@@ -28,7 +28,7 @@ async function TablesDesk() {
     <>
       <AdminHeading
         title="Tables"
-        lede="Chaque table porte le nom d’un site touristique du Togo et son propre QR code. En le scannant, le client commande sur place et paie à la fin. Sans QR code, il commande à distance et paie d’abord par T-Money."
+        lede="Chaque table porte le nom d’un site touristique du Togo et son propre QR code. En le scannant, le client commande sur place et paie à la fin. Sans QR code, il commande à distance et paie d’abord en ligne."
       />
       <CreateSpotForm />
       {spots.length === 0 ? (

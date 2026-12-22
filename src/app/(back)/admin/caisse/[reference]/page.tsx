@@ -59,7 +59,7 @@ async function Slip({ params }: { params: Params }) {
         <span>Total</span>
         <span className="tabular-nums">{formatXof(ticket.totalAmount)} F CFA</span>
       </p>
-      <p className="mt-2 text-center text-sm">{ticket.prepaidAt ? "Payé d’avance par T-Money." : paid ? "Réglé à la caisse." : "À régler à la caisse."}</p>
+      <p className="mt-2 text-center text-sm">{ticket.prepaidAt ? "Payé d’avance en ligne." : paid ? "Réglé à la caisse." : "À régler à la caisse."}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3 print:hidden">
         <PrintSlipButton />
         {!paid && (ticket.status === "IN_KITCHEN" || ticket.status === "READY") ? (

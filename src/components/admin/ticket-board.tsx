@@ -72,7 +72,7 @@ export function TicketBoard({
           {ticket.remote ? (
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
               <span className={`rounded-full px-2 py-0.5 ${ticket.prepaid ? "bg-[#1f8a4c]/12 text-[#1f6b3c]" : "bg-[#c9a44a]/20 text-[#7a5a10]"}`}>
-                {ticket.prepaid ? "Payée · T-Money" : "Non payée"}
+                {ticket.prepaid ? "Payée en ligne" : "Non payée"}
               </span>
               {ticket.phone && board !== "kitchen" ? (
                 <a href={`tel:${ticket.phone.replace(/[^\d+]/g, "")}`} className="text-[#3b6ba8] underline underline-offset-2">
@@ -197,7 +197,7 @@ function CancelTicket({ ticket, compact, onCancelled }: { ticket: BoardTicket; c
           title="Annuler la commande ?"
           text={
             ticket.prepaid
-              ? "Cette commande a déjà été payée par T-Money : le remboursement n’est pas automatique, pensez à rembourser le client. Elle sera retirée de la caisse et de la cuisine, sans retour possible."
+              ? "Cette commande a déjà été payée en ligne : le remboursement n’est pas automatique, pensez à rembourser le client. Elle sera retirée de la caisse et de la cuisine, sans retour possible."
               : "La commande sera retirée de la caisse et de la cuisine. Cette action ne peut pas être défaite."
           }
           onClose={close}

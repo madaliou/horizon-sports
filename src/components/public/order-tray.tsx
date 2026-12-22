@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from "react"
 
+import type { Locale } from "@/i18n/config"
 import type { Dictionary } from "@/i18n/dictionaries"
 import { formatXof } from "@/lib/money"
-import { checkOrderPayment, simulateOrderPayment, submitMenuOrder } from "@/modules/orders/actions"
+import { submitMenuOrder } from "@/modules/orders/actions"
+
+import { PhoneField } from "./phone-field"
 
 export type BasketLine = {
   name: string
@@ -29,6 +32,7 @@ export function OrderTray({
   tableRejected,
   currency,
   copy,
+  locale,
   onChange,
   onTableLost,
   onClose,
@@ -39,16 +43,15 @@ export function OrderTray({
   tableRejected: boolean
   currency: string
   copy: Dictionary["menu"]["order"]
+  locale: Locale
   onChange: (lines: BasketLine[]) => void
   onTableLost: () => void
   onClose: () => void
 }) {
-  const [phone, setPhone] = useState("")
   const [note, setNote] = useState("")
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reference, setReference] = useState<string | null>(null)
-  const [payment, setPayment] = useState<{ reference: string; order: string; phone: string; simulated: boolean; failed: boolean } | null>(null)
   const [more, setMore] = useState(false)
   const [kind, setKind] = useState<"DISH" | "DRINK">(() => (catalog.drinks.some((item) => item.name === lines[0]?.name) ? "DISH" : "DRINK"))
   const [query, setQuery] = useState("")
@@ -75,55 +78,21 @@ export function OrderTray({
     if (lines.length === 0 && !reference) onCloseRef.current()
   }, [lines.length, reference])
 
-  const waitingFor = payment && !payment.failed ? payment.reference : null
-  const waitingOrder = payment?.order ?? null
-  useEffect(() => {
-    if (!waitingFor || !waitingOrder) return
-    let stopped = false
-    const timer = window.setInterval(async () => {
-      const state = await checkOrderPayment(waitingFor)
-      if (stopped || state === "pending") return
-      if (state === "paid") {
-        setPayment(null)
-        setReference(waitingOrder)
-        onChange([])
-      } else {
-        setPayment((current) => (current ? { ...current, failed: true } : current))
-      }
-    }, 4000)
-    return () => {
-      stopped = true
-      window.clearInterval(timer)
-    }
-  }, [waitingFor, waitingOrder, onChange])
-
-  async function simulate(outcome: "paid" | "failed") {
-    if (!payment) return
-    setPending(true)
-    const state = await simulateOrderPayment(payment.reference, outcome)
-    setPending(false)
-    if (state === "paid") {
-      setPayment(null)
-      setReference(payment.order)
-      onChange([])
-    } else if (state === "failed" || state === null) {
-      setPayment({ ...payment, failed: true })
-    }
-  }
-
   if (lines.length === 0 && !reference) return null
 
-  async function send() {
+  async function send(formData: FormData) {
     setPending(true)
     setError(null)
     const result = await submitMenuOrder({
       tableToken: table?.token ?? "",
-      phone: table ? "" : phone,
+      phone: table ? "" : String(formData.get("phone") ?? ""),
+      country: table ? undefined : String(formData.get("country") ?? ""),
+      locale,
       note,
       items: lines.map((line) => ({ name: line.name, quantity: line.quantity })),
     })
-    setPending(false)
     if (!result.ok) {
+      setPending(false)
       const errors = {
         empty: copy.errorEmpty,
         busy: copy.errorBusy,
@@ -137,10 +106,11 @@ export function OrderTray({
       setError(errors[result.error])
       return
     }
-    if (result.payment) {
-      setPayment({ reference: result.payment.reference, order: result.reference, phone, simulated: result.payment.simulated, failed: false })
+    if (result.payUrl) {
+      window.location.assign(result.payUrl)
       return
     }
+    setPending(false)
     setReference(result.reference)
     onChange([])
   }
@@ -187,47 +157,6 @@ export function OrderTray({
             <p className="font-display text-xl text-[#1e2a4a]">
               {copy.sent} {reference}
             </p>
-          </div>
-        ) : payment ? (
-          <div className="grid gap-4 px-5 py-6 text-[#1e2a4a]" aria-live="polite">
-            {payment.failed ? (
-              <>
-                <p className="font-display text-xl">{copy.payFailed}</p>
-                <button type="button" onClick={() => setPayment(null)} className="h-14 w-full cursor-pointer rounded-full bg-[#3b6ba8] text-base text-[#fffdf8]">
-                  {copy.retry}
-                </button>
-              </>
-            ) : (
-              <>
-                <div>
-                  <p className="font-display text-2xl tracking-tight">{copy.payTitle}</p>
-                  <p className="mt-2 text-base leading-6 text-[#2c3344]">
-                    {copy.payHint} <span className="whitespace-nowrap tabular-nums">{payment.phone}</span>. {copy.payHintEnd}
-                  </p>
-                </div>
-                <p className="flex items-baseline justify-between rounded-2xl bg-[#f6f1e7] px-4 py-3 font-display text-xl">
-                  <span>{copy.total}</span>
-                  <span className="tabular-nums">
-                    {formatXof(total)} <span className="font-sans text-[11px] text-[#1e2a4a]/45">{currency}</span>
-                  </span>
-                </p>
-                <p className="flex items-center gap-2 text-sm text-[#5c6478]">
-                  <span className="size-2 animate-pulse rounded-full bg-[#c9a44a]" />
-                  {copy.payWaiting}
-                </p>
-                {payment.simulated ? (
-                  <div className="grid gap-2 rounded-2xl border border-dashed border-[#1e2a4a]/25 p-3">
-                    <p className="text-xs text-[#5c6478]">{copy.payTest}</p>
-                    <button type="button" disabled={pending} onClick={() => void simulate("paid")} className="h-12 cursor-pointer rounded-full bg-[#3b6ba8] text-base text-[#fffdf8] disabled:opacity-60">
-                      {copy.payTestOk}
-                    </button>
-                    <button type="button" disabled={pending} onClick={() => void simulate("failed")} className="h-12 cursor-pointer rounded-full border border-[#1e2a4a]/15 text-base disabled:opacity-60">
-                      {copy.payTestKo}
-                    </button>
-                  </div>
-                ) : null}
-              </>
-            )}
           </div>
         ) : (
           <>
@@ -307,7 +236,7 @@ export function OrderTray({
                 className="mt-5 grid gap-3"
                 onSubmit={(event) => {
                   event.preventDefault()
-                  void send()
+                  void send(new FormData(event.currentTarget))
                 }}
               >
                 {table ? (
@@ -325,20 +254,7 @@ export function OrderTray({
                       <p className="mt-1 text-sm leading-5 text-[#2c3344]">{copy.remoteHint}</p>
                       <p className="mt-1 text-sm leading-5 text-[#5c6478]">{tableRejected ? copy.errorTable : copy.remoteScan}</p>
                     </div>
-                    <label className="grid gap-1 text-sm">
-                      {copy.phone}
-                      <input
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        required
-                        maxLength={30}
-                        value={phone}
-                        onChange={(event) => setPhone(event.target.value)}
-                        placeholder="90 00 00 00"
-                        className="h-12 rounded-xl border border-[#1e2a4a]/15 bg-[#fffdf8] px-3 text-base"
-                      />
-                    </label>
+                    <PhoneField label={copy.phone} countryLabel={copy.country} locale={locale} />
                   </div>
                 )}
                 <label className="grid gap-1 text-sm text-[#1e2a4a]">

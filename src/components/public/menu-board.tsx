@@ -157,6 +157,7 @@ export function MenuBoard({
           tableRejected={tableRejected}
           currency={currency}
           copy={t.order}
+          locale={lang}
           onChange={setLines}
           onTableLost={forgetTable}
           onClose={() => setOpen(false)}
