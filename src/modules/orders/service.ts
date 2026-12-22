@@ -10,6 +10,11 @@ import { quoteMenuItem } from "@/modules/menu/board"
 import { prisma } from "@/lib/prisma"
 import { cancelTrackedDrinks, confirmTrackedDrinks } from "@/modules/stock/service"
 
+import { paymentMode } from "@/modules/payments/paygate"
+
+import { openRemotePayment } from "./remote-payment"
+import { resolveSpotName, spotByToken } from "./spots"
+
 const CODE_KEY = "bar.orderCode"
 
 const lineSchema = z.object({
@@ -18,16 +23,24 @@ const lineSchema = z.object({
 })
 
 const orderSchema = z.object({
-  tableLabel: z.string().trim().max(40).optional().default(""),
+  tableToken: z.string().trim().max(32).optional().default(""),
+  phone: z.string().trim().max(30).optional().default(""),
   note: z.string().trim().max(255).optional().default(""),
   items: z.array(lineSchema).min(1).max(20),
 })
 
-export type PlaceOrderInput = z.infer<typeof orderSchema>
+export type PlaceOrderInput = z.input<typeof orderSchema>
 
 export type PlaceOrderResult =
-  | { ok: true; reference: string }
-  | { ok: false; error: "empty" | "busy" | "invalid" }
+  | { ok: true; reference: string; payment?: { reference: string; simulated: boolean } }
+  | { ok: false; error: "empty" | "busy" | "invalid" | "table" | "phone" | "payment" | "unavailable" }
+
+/** Numéro togolais à 8 chiffres, avec ou sans indicatif 228. */
+function tmoneyPhone(raw: string) {
+  if (!/^\+?[\d\s().-]+$/.test(raw)) return null
+  const digits = raw.replace(/\D/g, "").replace(/^(00)?228(?=\d{8}$)/, "")
+  return /^\d{8}$/.test(digits) ? digits.replace(/(\d{2})(?=\d)/g, "$1 ") : null
+}
 
 export async function placeServiceOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const parsed = orderSchema.safeParse(input)
@@ -54,13 +67,30 @@ export async function placeServiceOrder(input: PlaceOrderInput): Promise<PlaceOr
   const items = [...lines.values()]
   const totalAmount = items.reduce((sum, item) => sum + item.unitAmount * item.quantity, 0)
   const hasFood = items.some((item) => item.kind === "DISH")
+  const spot = parsed.data.tableToken ? await spotByToken(parsed.data.tableToken) : null
+  if (parsed.data.tableToken && !spot) return { ok: false, error: "table" }
+  const remote = !spot
+  const mode = paymentMode()
+  if (remote && mode === "off") return { ok: false, error: "unavailable" }
+  const phone = remote ? tmoneyPhone(parsed.data.phone) : null
+  if (remote && !phone) return { ok: false, error: "phone" }
+  if (phone) {
+    const waiting = await prisma.serviceTicket.count({
+      where: { phone, status: "AWAITING_PAYMENT", createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) } },
+    })
+    if (waiting >= 2) return { ok: false, error: "busy" }
+  }
   const reference = await nextReference()
 
-  await prisma.serviceTicket.create({
+  const ticket = await prisma.serviceTicket.create({
+    select: { id: true },
     data: {
       reference,
-      guestName: parsed.data.tableLabel || "Sans n° de table",
-      tableLabel: parsed.data.tableLabel || null,
+      guestName: spot?.name ?? "À distance",
+      tableLabel: spot?.name ?? null,
+      remote,
+      phone,
+      ...(remote ? { status: "AWAITING_PAYMENT" as const } : {}),
       note: parsed.data.note || null,
       totalAmount,
       hasFood,
@@ -76,7 +106,10 @@ export async function placeServiceOrder(input: PlaceOrderInput): Promise<PlaceOr
     },
   })
 
-  return { ok: true, reference }
+  if (!phone) return { ok: true, reference }
+  const payment = await openRemotePayment({ id: ticket.id, reference, totalAmount, phone })
+  if (!payment.ok) return { ok: false, error: "payment" }
+  return { ok: true, reference, payment: { reference: payment.reference, simulated: mode === "simulation" } }
 }
 
 export async function currentBarCode(): Promise<string> {
@@ -175,8 +208,9 @@ const serviceRank: Record<ServiceTicketStatus, number> = {
   READY: 0,
   IN_KITCHEN: 1,
   AWAITING_BAR: 2,
-  PAID: 3,
-  CANCELLED: 4,
+  AWAITING_PAYMENT: 3,
+  PAID: 4,
+  CANCELLED: 5,
 }
 
 export async function listServiceTickets() {
@@ -192,7 +226,7 @@ export async function listServiceTickets() {
 }
 
 export async function assignTable(id: string, tableLabel: string) {
-  const label = tableLabel.trim().slice(0, 40)
+  const label = await resolveSpotName(tableLabel)
   if (!label) return
   const ticket = await prisma.serviceTicket.findUnique({ where: { id } })
   if (!ticket || ticket.status === "PAID" || ticket.status === "CANCELLED") return
@@ -203,13 +237,15 @@ export async function advanceTicket(id: string, action: "confirm" | "ready" | "p
   const ticket = await prisma.serviceTicket.findUnique({ where: { id } })
   if (!ticket) return
   const now = new Date()
-  const nextTable = tableLabel?.trim().slice(0, 40) || ticket.tableLabel
+  const chosen = tableLabel?.trim() ? await resolveSpotName(tableLabel) : null
+  const nextTable = chosen || ticket.tableLabel
   if (action === "cancel" && ticket.status !== "PAID" && ticket.status !== "CANCELLED") {
     await cancelTrackedDrinks(id, userId)
     return
   }
   if (action === "confirm" && ticket.status === "AWAITING_BAR") {
-    if (ticket.hasFood && !nextTable) return
+    if (ticket.remote && !ticket.prepaidAt) return
+    if (ticket.hasFood && !nextTable && !ticket.remote) return
     await confirmTrackedDrinks(id, nextTable, ticket.hasFood, userId)
     return
   }
@@ -218,7 +254,7 @@ export async function advanceTicket(id: string, action: "confirm" | "ready" | "p
     return
   }
   if (action === "pay" && (ticket.status === "IN_KITCHEN" || ticket.status === "READY")) {
-    await prisma.serviceTicket.update({ where: { id }, data: { status: "PAID", paidAt: now } })
+    await prisma.serviceTicket.update({ where: { id }, data: { status: "PAID", paidAt: ticket.prepaidAt ?? now } })
     return ticket.reference
   }
 }

@@ -86,6 +86,19 @@ const ICONS = {
       <path d="M8.5 16.2a3.5 3.5 0 0 1 7 0" />
     </>
   ),
+  tables: (
+    <>
+      <rect x="3" y="8" width="18" height="3" rx="1" />
+      <path d="M6 11v8M18 11v8M12 11v8" />
+    </>
+  ),
+  journal: (
+    <>
+      <path d="M8 4h11v16H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" />
+      <path d="M8 4v16" />
+      <path d="M12 9h5M12 13h5" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type AdminIconName = keyof typeof ICONS
@@ -98,7 +111,7 @@ export function AdminIcon({ name, className = "" }: { name: AdminIconName; class
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden

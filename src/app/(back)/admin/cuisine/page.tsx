@@ -24,7 +24,7 @@ async function KitchenDesk() {
     <>
       <AdminHeading
         title="Cuisine"
-        lede="Le n° de table est en grand. Seuls les plats confirmés par la caisse apparaissent ici."
+        lede="Le nom de la table est en grand. Seuls les plats confirmés par la caisse apparaissent ici."
       />
       <TicketBoard board="kitchen" initial={tickets.map(toBoardTicket)} />
     </>

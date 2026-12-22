@@ -145,6 +145,77 @@ export const pitchSlot = { label: "Créneau de 1 h 30", labelEn: "1 h 30 slot", 
 export const defaultPitchPrice = 30000
 export const pitchPriceByCode: Record<string, number> = { FOOTBALL_SMALL: 25000 }
 
+// Activités de départ des terrains. Le prix n’est pas ici : le seed recopie le tarif déjà publié du lieu.
+export const pitchActivityCatalog: Record<
+  string,
+  { code: string; name: string; nameEn: string; description: string; descriptionEn: string; durationMinutes: number }[]
+> = {
+  FOOTBALL_LARGE: [
+    {
+      code: "MATCH",
+      name: "Match",
+      nameEn: "Match",
+      description: "Un match sur le grand terrain, au créneau de 1 h 30.",
+      descriptionEn: "A match on the large pitch, on a 1 h 30 slot.",
+      durationMinutes: 90,
+    },
+    {
+      code: "TRAINING",
+      name: "Entraînement",
+      nameEn: "Training",
+      description: "Une séance d’entraînement sur le grand terrain, au créneau de 1 h 30.",
+      descriptionEn: "A training session on the large pitch, on a 1 h 30 slot.",
+      durationMinutes: 90,
+    },
+  ],
+  FOOTBALL_SMALL: [
+    {
+      code: "MATCH",
+      name: "Match",
+      nameEn: "Match",
+      description: "Un match sur le terrain de foot moins grand, au créneau de 1 h 30.",
+      descriptionEn: "A match on the smaller football pitch, on a 1 h 30 slot.",
+      durationMinutes: 90,
+    },
+    {
+      code: "TRAINING",
+      name: "Entraînement",
+      nameEn: "Training",
+      description: "Une séance d’entraînement sur le terrain de foot moins grand, au créneau de 1 h 30.",
+      descriptionEn: "A training session on the smaller football pitch, on a 1 h 30 slot.",
+      durationMinutes: 90,
+    },
+  ],
+  TENNIS: [
+    {
+      code: "SINGLES",
+      name: "Simple",
+      nameEn: "Singles",
+      description: "Un jeu en simple sur le terrain de tennis, au créneau de 1 h 30.",
+      descriptionEn: "A singles game on the tennis court, on a 1 h 30 slot.",
+      durationMinutes: 90,
+    },
+    {
+      code: "DOUBLES",
+      name: "Double",
+      nameEn: "Doubles",
+      description: "Un jeu en double sur le terrain de tennis, au créneau de 1 h 30.",
+      descriptionEn: "A doubles game on the tennis court, on a 1 h 30 slot.",
+      durationMinutes: 90,
+    },
+  ],
+  BASKETBALL: [
+    {
+      code: "MATCH",
+      name: "Match",
+      nameEn: "Match",
+      description: "Un match sur le terrain de basket-ball, au créneau de 1 h 30.",
+      descriptionEn: "A match on the basketball court, on a 1 h 30 slot.",
+      durationMinutes: 90,
+    },
+  ],
+}
+
 export const poolOfferCatalog = [
   { code: "ADULT", label: "Entrée adulte", labelEn: "Adult entry", amount: 2000 },
   { code: "CHILD", label: "Entrée enfant", labelEn: "Child entry", amount: 1000 },

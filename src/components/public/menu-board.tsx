@@ -1,15 +1,52 @@
 "use client"
 
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { pick, type Locale } from "@/i18n/config"
 import type { Dictionary } from "@/i18n/dictionaries"
 import { formatXof } from "@/lib/money"
 import type { MenuHouse, MenuLine, PublishedMenu } from "@/modules/menu/types"
 
-import { OrderTray, type BasketLine, type MenuPick } from "./order-tray"
+import { OrderTray, type BasketLine, type MenuPick, type OrderTable } from "./order-tray"
 
-export function MenuBoard({ lang, t, currency, menu }: { lang: Locale; t: Dictionary["menu"]; currency: string; menu: PublishedMenu }) {
+const TABLE_KEY = "horizon.table"
+
+function savedTable(): OrderTable | null {
+  if (typeof window === "undefined") return null
+  try {
+    const value = JSON.parse(window.sessionStorage.getItem(TABLE_KEY) ?? "null") as OrderTable | null
+    return value && typeof value.token === "string" && typeof value.label === "string" ? value : null
+  } catch {
+    return null
+  }
+}
+
+export function MenuBoard({
+  lang,
+  t,
+  currency,
+  menu,
+  table: scanned,
+  tableRejected,
+}: {
+  lang: Locale
+  t: Dictionary["menu"]
+  currency: string
+  menu: PublishedMenu
+  table: OrderTable | null
+  tableRejected: boolean
+}) {
+  const [table, setTable] = useState<OrderTable | null>(() => scanned ?? (tableRejected ? null : savedTable()))
+  useEffect(() => {
+    if (scanned) window.sessionStorage.setItem(TABLE_KEY, JSON.stringify(scanned))
+    else if (tableRejected) window.sessionStorage.removeItem(TABLE_KEY)
+  }, [scanned, tableRejected])
+
+  function forgetTable() {
+    window.sessionStorage.removeItem(TABLE_KEY)
+    setTable(null)
+  }
+
   const [part, setPart] = useState<"restaurant" | "bar">("restaurant")
   const [lines, setLines] = useState<BasketLine[]>([])
   const [open, setOpen] = useState(false)
@@ -112,7 +149,19 @@ export function MenuBoard({ lang, t, currency, menu }: { lang: Locale; t: Dictio
           </button>
         </div>
       ) : null}
-      {open ? <OrderTray lines={lines} catalog={catalog} currency={currency} copy={t.order} onChange={setLines} onClose={() => setOpen(false)} /> : null}
+      {open ? (
+        <OrderTray
+          lines={lines}
+          catalog={catalog}
+          table={table}
+          tableRejected={tableRejected}
+          currency={currency}
+          copy={t.order}
+          onChange={setLines}
+          onTableLost={forgetTable}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }

@@ -69,6 +69,7 @@ export async function getSalesStats(period: SettledPeriod, value: string) {
         id: true,
         reference: true,
         tableLabel: true,
+        remote: true,
         paidAt: true,
         items: { select: { name: true, kind: true, quantity: true, lineAmount: true } },
       },
@@ -169,7 +170,7 @@ export async function getSalesStats(period: SettledPeriod, value: string) {
     const drink = drinkLines.reduce((sum, item) => sum + item.lineAmount, 0)
     dishes += dish
     drinks += drink
-    const table = ticket.tableLabel ? `N° de table ${ticket.tableLabel}` : "Sans n° de table"
+    const table = ticket.tableLabel ?? (ticket.remote ? "À distance" : "Sans table")
     const paid = ticket.paidAt ? whenFormat.format(ticket.paidAt) : ""
     if (dish > 0) {
       dishOrders += 1
