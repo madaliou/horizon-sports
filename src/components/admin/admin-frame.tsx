@@ -14,6 +14,7 @@ const NAV: { href: string; label: string; icon: AdminIconName; exact?: boolean; 
   { href: "/admin/tarifs", icon: "tarifs", label: "Tarifs", permission: "settings.manage" },
   { href: "/admin/carte", icon: "carte", label: "Gestion menu", permission: "product.manage" },
   { href: "/admin/caisse", icon: "caisse", label: "Caisse", permission: "order.manage" },
+  { href: "/admin/tables", icon: "tables", label: "Tables", permission: "order.manage" },
   { href: "/admin/service", icon: "service", label: "Service", permission: "order.manage" },
   { href: "/admin/cuisine", icon: "cuisine", label: "Cuisine", permission: "order.manage" },
   {
@@ -29,6 +30,7 @@ const NAV: { href: string; label: string; icon: AdminIconName; exact?: boolean; 
   },
   { href: "/admin/clients", icon: "clients", label: "Clients", permission: "customer.view" },
   { href: "/admin/utilisateurs", icon: "utilisateurs", label: "Utilisateurs", permission: "user.manage" },
+  { href: "/admin/journal", icon: "journal", label: "Journal", permission: "audit.view" },
 ]
 
 export function AdminFrame({

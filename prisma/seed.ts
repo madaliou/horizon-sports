@@ -10,6 +10,7 @@ import {
   defaultPitchPrice,
   facilityCatalog,
   gymPlanCatalog,
+  pitchActivityCatalog,
   pitchPriceByCode,
   pitchSlot,
   poolOfferCatalog,
@@ -72,8 +73,29 @@ async function main() {
 
   await seedCatalog(prisma)
   await seedDefaultPitchPrices(prisma)
+  await seedPitchActivities(prisma)
   await seedPoolOffers(prisma)
   await seedStandInPhotos(prisma)
+  await seedDiningSpots(prisma)
+}
+
+const DINING_SPOTS = [
+  { name: "Tamberma", nameEn: "Tamberma" },
+  { name: "Tata Somba", nameEn: "Tata Somba" },
+  { name: "Cascade de Kpimé", nameEn: "Kpime Waterfall" },
+  { name: "Cascade de Womé", nameEn: "Wome Waterfall" },
+  { name: "Mont Agou", nameEn: "Mount Agou" },
+  { name: "Lac Togo", nameEn: "Lake Togo" },
+  { name: "Aného", nameEn: "Aneho" },
+  { name: "Fazao", nameEn: "Fazao" },
+]
+
+async function seedDiningSpots(db: PrismaClient) {
+  const count = await db.diningSpot.count()
+  if (count > 0) return
+  await db.diningSpot.createMany({
+    data: DINING_SPOTS.map((spot, sortOrder) => ({ ...spot, sortOrder, active: true })),
+  })
 }
 
 // Tarif de départ des terrains (voir prisma/catalog.ts). Posé seulement si le terrain n'a encore aucun tarif,
@@ -96,6 +118,40 @@ async function seedDefaultPitchPrices(db: PrismaClient) {
         active: true,
       },
     })
+  }
+}
+
+// Activités de départ des terrains. Créées si absentes, jamais réécrites. Le prix recopié est celui déjà publié.
+async function seedPitchActivities(db: PrismaClient) {
+  for (const [code, activities] of Object.entries(pitchActivityCatalog)) {
+    const facility = await db.facility.findUnique({ where: { code }, select: { id: true } })
+    if (!facility) continue
+    const slot = await db.priceRule.findFirst({
+      where: { facilityId: facility.id, active: true },
+      orderBy: { amount: "asc" },
+      select: { amount: true },
+    })
+    for (const [index, activity] of activities.entries()) {
+      const existing = await db.facilityActivity.findFirst({
+        where: { facilityId: facility.id, code: activity.code },
+        select: { id: true },
+      })
+      if (existing) continue
+      await db.facilityActivity.create({
+        data: {
+          facilityId: facility.id,
+          code: activity.code,
+          name: activity.name,
+          nameEn: activity.nameEn,
+          description: activity.description,
+          descriptionEn: activity.descriptionEn,
+          durationMinutes: activity.durationMinutes,
+          price: slot?.amount ?? null,
+          sortOrder: index,
+          active: true,
+        },
+      })
+    }
   }
 }
 

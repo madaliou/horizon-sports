@@ -7,6 +7,7 @@ const schema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
   APP_URL: z.url(),
+  PAYGATE_API_KEY: z.string().trim().optional(),
 })
 
 export type AppEnv = z.infer<typeof schema>

@@ -26,6 +26,7 @@ const facilityInclude = {
   },
   schedules: { orderBy: [{ dayOfWeek: "asc" as const }, { opensAt: "asc" as const }] },
   priceRules: { where: { active: true }, orderBy: { amount: "asc" as const } },
+  activities: { where: { active: true }, orderBy: [{ sortOrder: "asc" as const }, { name: "asc" as const }] },
   equipment: { select: { quantity: true, equipment: { select: { name: true } } } },
   closures: { orderBy: { startsAt: "asc" as const } },
 }
@@ -166,6 +167,10 @@ function presentFacility(row: {
   status: "ACTIVE" | "MAINTENANCE" | "CLOSED"
   usageConditions: string | null
   usageConditionsEn: string | null
+  lengthMeters: { toString(): string } | null
+  widthMeters: { toString(): string } | null
+  surface: string | null
+  surfaceEn: string | null
   category: { name: string; nameEn: string | null }
   images: { alt: string; altEn: string | null; file: { key: string } }[]
   schedules: { dayOfWeek: number; opensAt: Date; closesAt: Date }[]
@@ -174,8 +179,18 @@ function presentFacility(row: {
     label: string
     labelEn: string | null
     amount: number
+    durationMinutes: number | null
     validFrom: Date | null
     validTo: Date | null
+  }[]
+  activities: {
+    id: string
+    name: string
+    nameEn: string | null
+    description: string | null
+    descriptionEn: string | null
+    durationMinutes: number | null
+    price: number | null
   }[]
   equipment: { quantity: number; equipment: { name: string } }[]
   closures: { id: string; startsAt: Date; endsAt: Date; reason: string; reasonEn: string | null }[]
@@ -196,6 +211,10 @@ function presentFacility(row: {
     bookingMode: row.bookingMode,
     status: row.status,
     usageConditions: pick(lang, row.usageConditions, row.usageConditionsEn),
+    lengthMeters: toMeters(row.lengthMeters),
+    widthMeters: toMeters(row.widthMeters),
+    size: formatSize(row.lengthMeters, row.widthMeters, lang),
+    surface: pick(lang, row.surface, row.surfaceEn),
     categoryName: pick(lang, row.category.name, row.category.nameEn),
     images: row.images.map((image) => ({
       alt: pick(lang, image.alt, image.altEn),
@@ -210,6 +229,14 @@ function presentFacility(row: {
       label: pick(lang, rule.label, rule.labelEn),
       amount: formatXof(rule.amount),
       value: rule.amount,
+      duration: rule.durationMinutes ? formatDuration(rule.durationMinutes, lang) : null,
+    })),
+    activities: row.activities.map((item) => ({
+      id: item.id,
+      name: pick(lang, item.name, item.nameEn),
+      description: pick(lang, item.description, item.descriptionEn),
+      duration: item.durationMinutes ? formatDuration(item.durationMinutes, lang) : null,
+      price: item.price === null ? null : formatXof(item.price),
     })),
     equipment: row.equipment.map((item) => ({
       name: item.equipment.name,
@@ -265,6 +292,37 @@ export async function listPitchHolds(pitches: { id: string; path: string }[]) {
     if (!path) return []
     return [{ path, start: row.startsAt.toISOString(), end: row.endsAt.toISOString() }]
   })
+}
+
+function toMeters(value: { toString(): string } | null) {
+  if (value == null) return null
+  const amount = Number(value.toString())
+  return Number.isFinite(amount) ? amount : null
+}
+
+function formatMeters(value: number, lang: Locale) {
+  return new Intl.NumberFormat(INTL_LOCALE[lang], { maximumFractionDigits: 2 }).format(value)
+}
+
+function formatSize(
+  length: { toString(): string } | null,
+  width: { toString(): string } | null,
+  lang: Locale,
+) {
+  const long = toMeters(length)
+  const large = toMeters(width)
+  if (long && large) return `${formatMeters(long, lang)} × ${formatMeters(large, lang)} m`
+  if (long) return `${formatMeters(long, lang)} m`
+  if (large) return `${formatMeters(large, lang)} m`
+  return null
+}
+
+function formatDuration(minutes: number, lang: Locale) {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours > 0 && rest > 0) return lang === "en" ? `${hours} h ${String(rest).padStart(2, "0")}` : `${hours} h ${rest}`
+  if (hours > 0) return `${hours} h`
+  return lang === "en" ? `${minutes} min` : `${minutes} min`
 }
 
 function formatClock(value: Date, lang: Locale) {

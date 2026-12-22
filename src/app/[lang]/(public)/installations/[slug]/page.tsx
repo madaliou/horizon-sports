@@ -118,6 +118,26 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
         />
       ) : null}
 
+      {facility.bookingMode === "EXCLUSIVE" || facility.size || facility.surface || facility.capacity ? (
+        <section className="grid gap-6 border-t border-line pt-10 sm:grid-cols-2 lg:grid-cols-3" aria-labelledby="fiche">
+          <h2 id="fiche" className="sr-only">
+            {f.dimensions}
+          </h2>
+          <Fact label={f.dimensions} missing={f.dimensionsMissing}>
+            {facility.size}
+          </Fact>
+          <Fact label={f.surface} missing={null}>
+            {facility.surface}
+          </Fact>
+          {facility.capacity ? (
+            <p>
+              <span className="block text-sm text-muted">{f.capacity}</span>
+              <span className="font-display text-3xl">{facility.capacity}</span>
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className={`grid gap-10 border-t border-line pt-10 ${poolPage ? "" : "md:grid-cols-2"}`} aria-labelledby="infos">
         <div className="flex flex-col gap-3">
           <h2 id="infos" className="font-display text-3xl">
@@ -145,7 +165,10 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
             <ul>
               {facility.prices.map((price) => (
                 <li key={price.id} className="flex justify-between gap-4 border-b border-line py-2 text-sm">
-                  <span>{price.label}</span>
+                  <span>
+                    {price.label}
+                    {price.duration ? <span className="mt-0.5 block text-xs tracking-[0.12em] text-muted uppercase">{price.duration}</span> : null}
+                  </span>
                   <span>
                     {price.amount} <span className="text-muted">{t.common.currency}</span>
                   </span>
@@ -157,14 +180,42 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
         )}
       </section>
 
-      {facility.capacity || facility.equipment.length > 0 || facility.usageConditions ? (
-        <section className="grid gap-8 border-t border-line pt-10 md:grid-cols-3">
-          {facility.capacity ? (
-            <p>
-              <span className="block text-sm text-muted">{f.capacity}</span>
-              <span className="font-display text-3xl">{facility.capacity}</span>
-            </p>
-          ) : null}
+      {facility.bookingMode === "EXCLUSIVE" || facility.activities.length > 0 ? (
+        <section className="border-t border-line pt-10" aria-labelledby="activites">
+          <h2 id="activites" className="font-display text-3xl">
+            {f.activitiesTitle}
+          </h2>
+          {facility.activities.length === 0 ? (
+            <p className="mt-4 text-muted">{f.activitiesMissing}</p>
+          ) : (
+            <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+              {facility.activities.map((activity) => (
+                <li key={activity.id} className="flex h-full flex-col rounded-2xl border border-[#1e2a4a]/10 bg-[#fffdf8] px-5 py-5 text-[#1e2a4a]">
+                  <span className="font-display text-2xl tracking-tight">{activity.name}</span>
+                  {activity.description ? <p className="mt-2 text-sm leading-6 text-[#5c6478]">{activity.description}</p> : null}
+                  <p className="mt-4 font-display text-3xl leading-none tabular-nums">
+                    {activity.price ? (
+                      <>
+                        {activity.price} <span className="font-sans text-sm">{t.common.currency}</span>
+                      </>
+                    ) : (
+                      <span className="font-sans text-sm leading-6">{f.followsSlot}</span>
+                    )}
+                  </p>
+                  {activity.duration ? (
+                    <span className="mt-2 text-xs tracking-[0.14em] text-[#1e2a4a] uppercase">
+                      {f.duration} · {activity.duration}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+
+      {facility.equipment.length > 0 || facility.usageConditions ? (
+        <section className="grid gap-8 border-t border-line pt-10 md:grid-cols-2">
           {facility.equipment.length > 0 ? (
             <div>
               <h2 className="text-sm text-muted">{f.equipment}</h2>
@@ -269,6 +320,20 @@ async function FacilityArticle({ params, searchParams }: { params: Params; searc
         </section>
       ) : null}
     </article>
+  )
+}
+
+function Fact({ label, missing, children }: { label: string; missing: string | null; children: string | null }) {
+  if (!children && !missing) return null
+  return (
+    <p>
+      <span className="block text-sm text-muted">{label}</span>
+      {children ? (
+        <span className="mt-1 block font-display text-3xl leading-tight">{children}</span>
+      ) : (
+        <span className="mt-1 block text-muted">{missing}</span>
+      )}
+    </p>
   )
 }
 

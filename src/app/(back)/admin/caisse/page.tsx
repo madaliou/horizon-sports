@@ -9,6 +9,7 @@ import { TicketBoard } from "@/components/admin/ticket-board"
 import { formatXof } from "@/lib/money"
 import { requirePagePermission } from "@/lib/auth/session"
 import { listBarTickets, listSettledTickets, type SettledPeriod } from "@/modules/orders/service"
+import { listActiveSpots } from "@/modules/orders/spots"
 import { bottleHints, caveCaption } from "@/modules/stock/service"
 
 export const metadata: Metadata = { title: "Caisse" }
@@ -28,16 +29,16 @@ async function CashierDesk({ searchParams }: { searchParams: Search }) {
   const query = await searchParams
   const period: SettledPeriod = query.periode === "mois" || query.periode === "annee" ? query.periode : "jour"
   const raw = period === "mois" ? query.mois || "" : period === "annee" ? query.annee || "" : query.date || ""
-  const [tickets, settled] = await Promise.all([listBarTickets(), listSettledTickets(period, raw)])
+  const [tickets, settled, spots] = await Promise.all([listBarTickets(), listSettledTickets(period, raw), listActiveSpots()])
   const hints = await bottleHints(tickets.flatMap((ticket) => ticket.items.map((item) => item.name)))
   const total = settled.tickets.reduce((sum, ticket) => sum + ticket.totalAmount, 0)
   return (
     <>
       <AdminHeading
         title="Caisse"
-        lede="Les commandes du menu arrivent ici. Le n° de table se note ici. Confirmer envoie l’instruction au service et, pour un plat, à la cuisine. Addition avant le règlement, reçu une fois encaissé."
+        lede="Les commandes du menu arrivent ici. Sur place, la table vient du QR code et l’addition se règle à la fin. À distance, le client paie par T-Money dans l’application : la commande n’apparaît ici qu’une fois payée. Addition avant le règlement, reçu une fois encaissé."
       />
-      <TicketBoard board="bar" initial={tickets.map((ticket) => ({ ...toBoardTicket(ticket), cave: caveCaption(ticket.items, hints) }))} />
+      <TicketBoard board="bar" spots={spots} initial={tickets.map((ticket) => ({ ...toBoardTicket(ticket), cave: caveCaption(ticket.items, hints) }))} />
       <section className="mt-10">
         <h2 className="font-display text-2xl text-[#1e2a4a]">Factures réglées</h2>
         <p className="mt-1 text-base text-[#1e2a4a]">{settled.label}</p>
@@ -57,7 +58,7 @@ async function CashierDesk({ searchParams }: { searchParams: Search }) {
                     ? new Intl.DateTimeFormat("fr-FR", period === "jour" ? { timeStyle: "short" } : { dateStyle: "short", timeStyle: "short" }).format(ticket.paidAt)
                     : ""}
                   {" · "}
-                  {ticket.tableLabel ? `N° de table ${ticket.tableLabel}` : "Sans n° de table"} · {ticket.reference}
+                  {ticket.tableLabel ?? (ticket.remote ? "À distance" : "Sans table")} · {ticket.reference}
                   <span className="ml-2 tabular-nums">{formatXof(ticket.totalAmount)} F CFA</span>
                 </span>
                 <Link href={`/admin/caisse/${ticket.reference}`} className="shrink-0 underline decoration-line underline-offset-4">

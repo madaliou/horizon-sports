@@ -31,7 +31,7 @@ async function FacilityIndex() {
     <>
       <AdminHeading
         title="Installations"
-        lede="Horaires, tarifs et texte publiés sur la vitrine. Le mode de réservation reste celui du lieu : la piscine ne devient pas un terrain."
+        lede="Description, dimensions, horaires, tarifs et activités publiés sur la vitrine. Le mode de réservation reste celui du lieu : la piscine ne devient pas un terrain."
       />
       <ul className="flex flex-col gap-3">
         {facilities.map((facility) => (

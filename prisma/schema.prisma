@@ -374,13 +374,18 @@ model Facility {
   isPublic          Boolean                    @default(true)
   status            FacilityStatus             @default(ACTIVE)
   usageConditions   String?                    @db.Text
+  lengthMeters      Decimal?                   @db.Decimal(6, 2)
+  widthMeters       Decimal?                   @db.Decimal(6, 2)
+  surface           String?                    @db.VarChar(120)
   createdAt         DateTime                   @default(now())
   updatedAt         DateTime                   @updatedAt
   deletedAt         DateTime?
   descriptionEn     String?                    @db.Text
   nameEn            String?                    @db.VarChar(160)
   usageConditionsEn String?                    @db.Text
+  surfaceEn         String?                    @db.VarChar(120)
   accessLogs        AccessLog[]
+  activities        FacilityActivity[]
   bookings          Booking[]
   category          FacilityCategory           @relation(fields: [categoryId], references: [id])
   closures          FacilityClosure[]
@@ -415,6 +420,27 @@ model FacilityImage {
 
   @@index([facilityId, sortOrder])
   @@index([fileId], map: "FacilityImage_fileId_fkey")
+}
+
+/// Activité proposée sur une installation (match, entraînement…). Tarif propre, sinon celui du lieu.
+model FacilityActivity {
+  id              String   @id @default(cuid())
+  facilityId      String
+  code            String?  @db.VarChar(40)
+  name            String   @db.VarChar(160)
+  nameEn          String?  @db.VarChar(160)
+  description     String?  @db.Text
+  descriptionEn   String?  @db.Text
+  durationMinutes Int?
+  price           Int?
+  sortOrder       Int      @default(0)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  facility        Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@unique([facilityId, code])
+  @@index([facilityId, sortOrder])
 }
 
 model FacilitySchedule {
@@ -870,6 +896,7 @@ model Payment {
   poolGroupVisitId String?
   poolEventId      String?
   invoiceId        String?
+  serviceTicketId  String?
   recordedById     String?
   method           PaymentMethod
   status           PaymentStatus     @default(PENDING)
@@ -889,6 +916,7 @@ model Payment {
   poolGroupVisit   PoolGroupVisit?   @relation(fields: [poolGroupVisitId], references: [id])
   recordedBy       User?             @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
   subscription     Subscription?     @relation(fields: [subscriptionId], references: [id])
+  serviceTicket    ServiceTicket?    @relation(fields: [serviceTicketId], references: [id])
   attempts         PaymentAttempt[]
   receipt          Receipt?
   refunds          Refund[]
@@ -902,6 +930,7 @@ model Payment {
   @@index([poolEntryId])
   @@index([poolGroupVisitId])
   @@index([poolEventId])
+  @@index([serviceTicketId])
   @@index([invoiceId], map: "Payment_invoiceId_fkey")
   @@index([recordedById], map: "Payment_recordedById_fkey")
 }
@@ -1141,17 +1170,22 @@ model ServiceTicket {
   id          String              @id @default(cuid())
   reference   String              @unique @db.VarChar(16)
   guestName   String              @db.VarChar(120)
-  tableLabel  String?             @db.VarChar(40)
+  tableLabel  String?             @db.VarChar(80)
   note        String?             @db.VarChar(255)
+  /// Commandé hors du complexe (sans QR code de table) : payé par T-Money avant d'arriver à la caisse.
+  remote      Boolean             @default(false)
+  phone       String?             @db.VarChar(30)
   status      ServiceTicketStatus @default(AWAITING_BAR)
   totalAmount Int
   hasFood     Boolean
   createdAt   DateTime            @default(now())
+  prepaidAt   DateTime?
   acceptedAt  DateTime?
   readyAt     DateTime?
   paidAt      DateTime?
   cancelledAt DateTime?
   items       ServiceTicketItem[]
+  payments    Payment[]
 
   @@index([status, createdAt])
 }
@@ -1167,6 +1201,21 @@ model ServiceTicketItem {
   ticket     ServiceTicket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 
   @@index([ticketId])
+}
+
+/// Tables du bar-restaurant, nommées d’après des sites touristiques du Togo.
+model DiningSpot {
+  id        String   @id @default(cuid())
+  name      String   @unique @db.VarChar(80)
+  nameEn    String   @default("") @db.VarChar(80)
+  /// Code secret du QR code posé sur la table : prouve que le client est sur place.
+  token     String   @unique @default(cuid()) @db.VarChar(32)
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, sortOrder])
 }
 
 model StockMovement {
@@ -1627,6 +1676,7 @@ enum OrderStatus {
 }
 
 enum ServiceTicketStatus {
+  AWAITING_PAYMENT
   AWAITING_BAR
   IN_KITCHEN
   READY

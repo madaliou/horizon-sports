@@ -123,7 +123,7 @@ export function CaveDesk({ articles, bons, moves }: { articles: CaveArticle[]; b
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             {bons.map((bon) => (
               <article key={bon.id} className="rounded-2xl bg-[#fffdf8] px-4 py-4 ring-1 ring-[#1e2a4a]/10">
-                <p className="text-xs text-[#6b645c]">{bon.number} · {BON_STATUS[bon.status]} · {shelfName(bon.supplier)} · {bon.when}</p>
+                <p className="text-xs text-[#6b645c]">{bon.number} · {BON_STATUS[bon.status]} · {shelfName(bon.supplier)} · {bon.when}{bon.author ? ` · ${bon.author}` : ""}</p>
                 <form action={saveDelivery} className="mt-2">
                   <input type="hidden" name="orderId" value={bon.id} />
                   <ul>
@@ -173,7 +173,7 @@ export function CaveDesk({ articles, bons, moves }: { articles: CaveArticle[]; b
           <ul className="mt-2 divide-y divide-[#1e2a4a]/10">
             {moves.map((move) => (
               <li key={move.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
-                <span className="text-[#6b645c]">{move.when} · {move.label}{move.detail ? ` · ${move.detail}` : ""}</span>
+                <span className="text-[#6b645c]">{move.when} · {move.label}{move.author ? ` · ${move.author}` : ""}{move.detail ? ` · ${move.detail}` : ""}</span>
                 <span className="text-[#1e2a4a]">{move.name} · {move.quantity} · stock {move.balance}</span>
               </li>
             ))}
@@ -191,7 +191,7 @@ export function CaveOrders({ bons }: { bons: CaveBon[] }) {
       {bons.map((bon) => (
         <li key={bon.id} className="py-3 text-sm">
           <p className="text-[#1e2a4a]">{bon.number} · {BON_STATUS[bon.status]} · {shelfName(bon.supplier)}</p>
-          <p className="text-xs text-[#6b645c]">{bon.when}</p>
+          <p className="text-xs text-[#6b645c]">{bon.when}{bon.author ? ` · ${bon.author}` : ""}</p>
           <ul className="mt-1">
             {bon.items.map((item) => (
               <li key={item.id} className="text-[#6b645c]">{item.name} · commandé {item.ordered} · reçu {item.received}</li>

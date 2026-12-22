@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto"
 
 import type { Prisma, StockMovementType } from "@prisma/client"
 
+import { ACTOR_SELECT, actorLabel } from "@/lib/audit"
 import { prisma } from "@/lib/prisma"
 
 import { bottleSku, ensureBottleCatalog, isBottle } from "./catalog"
@@ -32,6 +33,7 @@ export type CaveBon = {
   supplier: string
   status: "DRAFT" | "SENT" | "PARTIAL" | "RECEIVED" | "CANCELLED"
   when: string
+  author: string | null
   items: { id: string; productId: string; name: string; ordered: number; received: number }[]
 }
 
@@ -43,6 +45,7 @@ export type CaveMove = {
   quantity: number
   balance: number
   detail: string | null
+  author: string | null
 }
 
 export type CaveCorrection = {
@@ -96,7 +99,11 @@ async function loadBons(status?: CaveBon["status"][]) {
     where: { supplier: { name: { in: CAVE_SUPPLIERS } }, ...(status ? { status: { in: status } } : {}) },
     orderBy: { createdAt: "desc" },
     take: 40,
-    include: { supplier: { select: { name: true } }, items: { include: { product: { select: { name: true } } } } },
+    include: {
+      supplier: { select: { name: true } },
+      createdBy: { select: ACTOR_SELECT },
+      items: { include: { product: { select: { name: true } } } },
+    },
   })
   return bons.map(toBon)
 }
@@ -119,12 +126,11 @@ export async function getCaveCorrections() {
     where: { referenceType: "OPENING", note: { contains: "→" }, product: { sku: { startsWith: "b-" } } },
     orderBy: { createdAt: "desc" },
     take: 40,
-    include: { product: { select: { name: true } }, createdBy: { select: { employee: { select: { firstName: true, lastName: true } } } } },
+    include: { product: { select: { name: true } }, createdBy: { select: ACTOR_SELECT } },
   })
   return rows.flatMap((move) => {
     const correction = readCorrection(move.note)
     if (!correction) return []
-    const person = move.createdBy?.employee
     return [{
       id: move.id,
       when: whenFormat.format(move.createdAt),
@@ -132,7 +138,7 @@ export async function getCaveCorrections() {
       before: correction.before,
       after: correction.after,
       reason: correction.reason,
-      author: person ? `${person.firstName} ${person.lastName}` : null,
+      author: actorLabel(move.createdBy),
     }]
   })
 }
@@ -142,7 +148,7 @@ export async function getCaveJournal(take = 80) {
     where: { product: { sku: { startsWith: "b-" } } },
     orderBy: { createdAt: "desc" },
     take,
-    include: { product: { select: { name: true } } },
+    include: { product: { select: { name: true } }, createdBy: { select: ACTOR_SELECT } },
   })
   return moves.map(toMove)
 }
@@ -175,7 +181,7 @@ export async function confirmTrackedDrinks(ticketId: string, tableLabel: string 
   await prisma.$transaction(async (tx) => {
     const ticket = await tx.serviceTicket.findUnique({ where: { id: ticketId }, include: { items: true } })
     if (!ticket || ticket.status !== "AWAITING_BAR") return
-    if (hasFood && !tableLabel) return
+    if (hasFood && !tableLabel && !ticket.remote) return
     const changed = await tx.serviceTicket.updateMany({
       where: { id: ticketId, status: "AWAITING_BAR" },
       data: hasFood
@@ -292,7 +298,7 @@ export async function setBottleThreshold(productId: string, threshold: number) {
 }
 
 export async function saveBon(lines: { productId: string; quantity: number }[], userId: string) {
-  if (lines.length === 0) return
+  if (lines.length === 0) return [] as string[]
   const products = await prisma.product.findMany({
     where: { id: { in: lines.map((line) => line.productId) }, sku: { startsWith: "b-" }, supplierId: { not: null } },
     select: { id: true, supplierId: true, purchasePrice: true },
@@ -305,6 +311,7 @@ export async function saveBon(lines: { productId: string; quantity: number }[], 
     group.push(product)
     bySupplier.set(product.supplierId, group)
   }
+  const saved: string[] = []
   for (const [supplierId, group] of bySupplier) {
     const existing = await prisma.purchaseOrder.findFirst({ where: { supplierId, status: "DRAFT" }, select: { id: true } })
     const order =
@@ -330,11 +337,14 @@ export async function saveBon(lines: { productId: string; quantity: number }[], 
       })
     }
     await prisma.purchaseOrder.update({ where: { id: order.id }, data: { totalAmount: total } })
+    saved.push(order.id)
   }
+  return saved
 }
 
 export async function markBonSent(orderId: string) {
-  await prisma.purchaseOrder.updateMany({ where: { id: orderId, status: "DRAFT" }, data: { status: "SENT", orderedAt: new Date() } })
+  const changed = await prisma.purchaseOrder.updateMany({ where: { id: orderId, status: "DRAFT" }, data: { status: "SENT", orderedAt: new Date() } })
+  return changed.count > 0
 }
 
 export async function receiveBon(
@@ -443,6 +453,7 @@ function toBon(order: {
   status: CaveBon["status"]
   createdAt: Date
   supplier: { name: string }
+  createdBy: { username: string | null; email: string | null; employee: { firstName: string; lastName: string } | null } | null
   items: { id: string; productId: string; quantityOrdered: Prisma.Decimal; quantityReceived: Prisma.Decimal; product: { name: string } }[]
 }): CaveBon {
   return {
@@ -451,6 +462,7 @@ function toBon(order: {
     supplier: order.supplier.name,
     status: order.status,
     when: whenFormat.format(order.createdAt),
+    author: actorLabel(order.createdBy),
     items: order.items.map((item) => ({
       id: item.id,
       productId: item.productId,
@@ -473,7 +485,17 @@ function publicNote(note: string | null) {
   return note
 }
 
-function toMove(move: { id: string; createdAt: Date; type: StockMovementType; referenceType: string; quantity: Prisma.Decimal; balanceAfter: Prisma.Decimal; note: string | null; product: { name: string } }): CaveMove {
+function toMove(move: {
+  id: string
+  createdAt: Date
+  type: StockMovementType
+  referenceType: string
+  quantity: Prisma.Decimal
+  balanceAfter: Prisma.Decimal
+  note: string | null
+  product: { name: string }
+  createdBy: { username: string | null; email: string | null; employee: { firstName: string; lastName: string } | null } | null
+}): CaveMove {
   const correction = readCorrection(move.note)
   return {
     id: move.id,
@@ -483,6 +505,7 @@ function toMove(move: { id: string; createdAt: Date; type: StockMovementType; re
     quantity: whole(move.quantity),
     balance: whole(move.balanceAfter),
     detail: correction ? `${correction.before} → ${correction.after} · ${correction.reason}` : publicNote(move.note),
+    author: actorLabel(move.createdBy),
   }
 }
 

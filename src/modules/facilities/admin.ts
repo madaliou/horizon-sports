@@ -34,12 +34,26 @@ export async function listAdminFacilities() {
 }
 
 export async function getAdminFacility(slug: string) {
-  return prisma.facility.findFirst({
+  const row = await prisma.facility.findFirst({
     where: { slug, deletedAt: null },
     include: {
       category: { select: { name: true } },
       schedules: { orderBy: [{ dayOfWeek: "asc" }, { opensAt: "asc" }] },
       priceRules: { orderBy: { label: "asc" } },
+      activities: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }] },
     },
   })
+  if (!row) return null
+  return {
+    ...row,
+    lengthMeters: metersInput(row.lengthMeters),
+    widthMeters: metersInput(row.widthMeters),
+  }
+}
+
+function metersInput(value: { toString(): string } | null) {
+  if (value == null) return ""
+  const amount = Number(value.toString())
+  if (!Number.isFinite(amount)) return ""
+  return Number.parseFloat(amount.toFixed(2)).toString()
 }

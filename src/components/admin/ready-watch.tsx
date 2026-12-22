@@ -57,5 +57,5 @@ export function ReadyWatch() {
 }
 
 function labelOf(ticket: Watched) {
-  return ticket.tableLabel ? `N° de table ${ticket.tableLabel}` : ticket.reference
+  return ticket.tableLabel ?? ticket.reference
 }

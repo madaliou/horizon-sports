@@ -80,7 +80,7 @@ export function AdminShell({
           aria-hidden
         />
         <aside
-          className={`fixed top-16 bottom-0 z-20 hidden overflow-hidden border-r border-[#e4c56e]/25 bg-[#1e2a4a] text-[#f6edd0] print:hidden md:flex md:flex-col motion-safe:transition-[width] motion-safe:duration-300 ${collapsed ? "w-[4.25rem]" : "w-64"}`}
+          className={`fixed top-16 bottom-0 z-20 hidden overflow-hidden border-r border-[#c9a44a]/35 bg-[#3b6ba8] text-[#fffdf8] print:hidden md:flex md:flex-col motion-safe:transition-[width] motion-safe:duration-300 ${collapsed ? "w-[4.25rem]" : "w-64"}`}
         >
           <span className="block h-1 shrink-0 bg-[#c9a44a]" />
           <AdminNav key={pathname} items={items} collapsed={collapsed} />
@@ -107,7 +107,7 @@ export function AdminShell({
         {drawer ? (
           <div className="fixed inset-0 z-50 md:hidden print:hidden">
             <button type="button" aria-label="Fermer le menu" className="admin-veil absolute inset-0 bg-[#1c1915]/45" onClick={() => setDrawer(false)} />
-            <aside className="admin-drawer relative flex h-full w-72 max-w-[85vw] flex-col bg-[#1e2a4a] text-[#f6edd0] shadow-2xl">
+            <aside className="admin-drawer relative flex h-full w-72 max-w-[85vw] flex-col bg-[#3b6ba8] text-[#fffdf8] shadow-2xl">
               <span className="block h-1 shrink-0 bg-[#c9a44a]" />
               <button
                 type="button"
@@ -139,7 +139,7 @@ function StorefrontLink({ collapsed = false }: { collapsed?: boolean }) {
         target="_blank"
         rel="noopener noreferrer"
         title={collapsed ? "Voir la vitrine" : undefined}
-        className="group flex items-center rounded-xl border border-[#e4c56e]/35 px-3 py-3 text-base text-[#e4c56e] transition duration-300 hover:bg-[#e4c56e]/10"
+        className="group flex items-center rounded-xl border border-[#f3e6b2]/60 px-3 py-3 text-base font-medium text-[#fffdf8] transition duration-300 hover:bg-white/10"
       >
         <AdminIcon name="vitrine" className={collapsed ? "" : "mr-3"} />
         <span className={collapsed ? "sr-only" : "min-w-0 flex-1 truncate"}>Voir la vitrine</span>

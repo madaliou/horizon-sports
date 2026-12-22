@@ -39,7 +39,7 @@ async function Slip({ params }: { params: Params }) {
       <p className="text-center text-[11px] tracking-[0.16em] uppercase">Horizon Sports</p>
       <h1 className="mt-2 text-center font-display text-3xl">{paid ? "Reçu" : "Addition"}</h1>
       <p className="mt-3 text-center text-sm">
-        {ticket.tableLabel ? `N° de table ${ticket.tableLabel}` : "Sans n° de table"}
+        {ticket.tableLabel ?? (ticket.remote ? "À distance" : "Sans table")}
       </p>
       <p className="text-center text-sm text-muted">
         {ticket.reference} · {stamp}
@@ -59,7 +59,7 @@ async function Slip({ params }: { params: Params }) {
         <span>Total</span>
         <span className="tabular-nums">{formatXof(ticket.totalAmount)} F CFA</span>
       </p>
-      <p className="mt-2 text-center text-sm">{paid ? "Réglé à la caisse." : "À régler à la caisse."}</p>
+      <p className="mt-2 text-center text-sm">{ticket.prepaidAt ? "Payé d’avance par T-Money." : paid ? "Réglé à la caisse." : "À régler à la caisse."}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3 print:hidden">
         <PrintSlipButton />
         {!paid && (ticket.status === "IN_KITCHEN" || ticket.status === "READY") ? (
@@ -67,7 +67,7 @@ async function Slip({ params }: { params: Params }) {
             <input type="hidden" name="id" value={ticket.id} />
             <input type="hidden" name="action" value="pay" />
             <button type="submit" className="h-11 cursor-pointer rounded-full border border-line px-5 text-sm">
-              Encaissé au bar
+              {ticket.prepaidAt ? "Remis au client" : "Encaissé au bar"}
             </button>
           </form>
         ) : null}

@@ -24,7 +24,7 @@ async function ServiceDesk() {
     <>
       <AdminHeading
         title="Service"
-        lede="La caisse ouvre cet écran et le laisse visible. Les serveuses lisent les instructions, elles ne se connectent pas. Le n° de table est noté à la caisse. « À apporter » veut dire que c’est prêt."
+        lede="La caisse ouvre cet écran et le laisse visible. Les serveuses lisent les instructions, elles ne se connectent pas. Le nom de la table est noté à la caisse. « À apporter » veut dire que c’est prêt."
       />
       <TicketBoard board="service" initial={tickets.map(toBoardTicket)} />
     </>
