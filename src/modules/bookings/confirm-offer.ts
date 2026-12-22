@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto"
 import { connection } from "next/server"
 import { z } from "zod"
 
-import { getEnv } from "@/lib/env"
+import { appOrigin } from "@/lib/env"
 import { parsePhone, phoneLookupKeys } from "@/lib/phone"
 import { prisma } from "@/lib/prisma"
 import { poolOffer } from "@/modules/offers/pool"
@@ -82,7 +82,7 @@ async function confirmGym(code: string, guest: Guest, locale: "fr" | "en") {
   const checkout = await createGymCheckout({
     amount: plan.price,
     description: `Horizon Sports · ${plan.name} · ${guest.reference}`,
-    callbackUrl: `${getEnv().APP_URL}${prefix}/paiement/abonnement?ref=${guest.reference}`,
+    callbackUrl: `${appOrigin()}${prefix}/paiement/abonnement?ref=${guest.reference}`,
     firstName: guest.firstName,
     lastName: guest.lastName,
     phone: guest.national,
