@@ -103,6 +103,7 @@ async function runMove(formData: FormData) {
     revalidatePath("/admin/service")
     revalidatePath("/admin/stock")
     revalidatePath("/admin/journal")
+    revalidatePath("/admin/paiements")
     if (action.data === "pay" && reference) redirect(`/admin/caisse/${reference}`)
   } catch (error) {
     if (error instanceof Error && error.name === "CaveShortError") return { error: error.message }

@@ -258,7 +258,36 @@ export async function advanceTicket(id: string, action: "confirm" | "ready" | "p
     return
   }
   if (action === "pay" && (ticket.status === "IN_KITCHEN" || ticket.status === "READY")) {
-    await prisma.serviceTicket.update({ where: { id }, data: { status: "PAID", paidAt: ticket.prepaidAt ?? now } })
+    await prisma.$transaction(async (tx) => {
+      const current = await tx.serviceTicket.findUnique({ where: { id } })
+      if (!current || (current.status !== "IN_KITCHEN" && current.status !== "READY")) return
+      const paidAt = current.prepaidAt ?? now
+      await tx.serviceTicket.update({ where: { id }, data: { status: "PAID", paidAt } })
+      if (current.prepaidAt) return
+      const already = await tx.payment.findFirst({
+        where: { serviceTicketId: id, status: "SUCCESS" },
+        select: { id: true },
+      })
+      if (already) return
+      const payment = await tx.payment.create({
+        data: {
+          reference: current.reference,
+          serviceTicketId: current.id,
+          recordedById: userId ?? null,
+          method: "CASH",
+          status: "SUCCESS",
+          currency: "XOF",
+          amount: current.totalAmount,
+          paidAt,
+        },
+        select: { id: true },
+      })
+      await tx.paymentAttempt.create({
+        data: { paymentId: payment.id, status: "SUCCESS", detail: "Encaissé au bar" },
+      })
+      const receipt = await tx.receipt.findUnique({ where: { paymentId: payment.id }, select: { id: true } })
+      if (!receipt) await tx.receipt.create({ data: { number: current.reference, paymentId: payment.id } })
+    })
     return ticket.reference
   }
 }

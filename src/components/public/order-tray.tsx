@@ -7,6 +7,7 @@ import type { Dictionary } from "@/i18n/dictionaries"
 import { formatXof } from "@/lib/money"
 import { submitMenuOrder } from "@/modules/orders/actions"
 
+import { PaySpinner } from "./pay-spinner"
 import { PhoneField } from "./phone-field"
 
 export type BasketLine = {
@@ -67,10 +68,15 @@ export function OrderTray({
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onCloseRef.current()
     }
+    function onShow(event: PageTransitionEvent) {
+      if (event.persisted) setPending(false)
+    }
     window.addEventListener("keydown", onKey)
+    window.addEventListener("pageshow", onShow)
     return () => {
       document.body.style.overflow = previous
       window.removeEventListener("keydown", onKey)
+      window.removeEventListener("pageshow", onShow)
     }
   }, [])
 
@@ -272,7 +278,8 @@ export function OrderTray({
                 </span>
               </p>
               <p className="text-xs text-[#5c6478]">{copy.modelsNote}</p>
-              <button form="order-form" type="submit" disabled={pending || count === 0} className="mt-3 h-14 w-full cursor-pointer rounded-full bg-[#3b6ba8] text-base text-[#fffdf8] disabled:cursor-not-allowed disabled:opacity-60">
+              <button form="order-form" type="submit" disabled={pending || count === 0} aria-busy={pending} className="mt-3 inline-flex h-14 w-full cursor-pointer items-center justify-center rounded-full bg-[#3b6ba8] text-base text-[#fffdf8] disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-wait aria-busy:opacity-100">
+                {pending ? <PaySpinner /> : null}
                 {table ? (pending ? copy.sending : copy.send) : pending ? copy.paying : copy.payWith}
               </button>
             </div>
