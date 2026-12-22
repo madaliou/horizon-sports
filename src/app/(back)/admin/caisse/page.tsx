@@ -36,7 +36,7 @@ async function CashierDesk({ searchParams }: { searchParams: Search }) {
     <>
       <AdminHeading
         title="Caisse"
-        lede="Les commandes du menu arrivent ici. Sur place, la table vient du QR code et l’addition se règle à la fin. À distance, le client paie par T-Money dans l’application : la commande n’apparaît ici qu’une fois payée. Addition avant le règlement, reçu une fois encaissé."
+        lede="Les commandes du menu arrivent ici. Sur place, la table vient du QR code et l’addition se règle à la fin. À distance, le client paie en ligne : la commande n’apparaît ici qu’une fois payée. Addition avant le règlement, reçu une fois encaissé."
       />
       <TicketBoard board="bar" spots={spots} initial={tickets.map((ticket) => ({ ...toBoardTicket(ticket), cave: caveCaption(ticket.items, hints) }))} />
       <section className="mt-10">

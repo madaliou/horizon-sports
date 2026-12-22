@@ -6,11 +6,12 @@ import { connection } from "next/server"
 import type { ServiceItemKind, ServiceTicketStatus } from "@prisma/client"
 import { z } from "zod"
 
+import { parsePhone } from "@/lib/phone"
 import { quoteMenuItem } from "@/modules/menu/board"
 import { prisma } from "@/lib/prisma"
 import { cancelTrackedDrinks, confirmTrackedDrinks } from "@/modules/stock/service"
 
-import { paymentMode } from "@/modules/payments/paygate"
+import { fedapayMode } from "@/modules/payments/fedapay"
 
 import { openRemotePayment } from "./remote-payment"
 import { resolveSpotName, spotByToken } from "./spots"
@@ -24,7 +25,9 @@ const lineSchema = z.object({
 
 const orderSchema = z.object({
   tableToken: z.string().trim().max(32).optional().default(""),
-  phone: z.string().trim().max(30).optional().default(""),
+  phone: z.string().trim().max(32).optional().default(""),
+  country: z.string().trim().optional().transform((value) => (value && value.length === 2 ? value : undefined)),
+  locale: z.enum(["fr", "en"]).optional().default("fr"),
   note: z.string().trim().max(255).optional().default(""),
   items: z.array(lineSchema).min(1).max(20),
 })
@@ -32,15 +35,8 @@ const orderSchema = z.object({
 export type PlaceOrderInput = z.input<typeof orderSchema>
 
 export type PlaceOrderResult =
-  | { ok: true; reference: string; payment?: { reference: string; simulated: boolean } }
+  | { ok: true; reference: string; payUrl?: string }
   | { ok: false; error: "empty" | "busy" | "invalid" | "table" | "phone" | "payment" | "unavailable" }
-
-/** Numéro togolais à 8 chiffres, avec ou sans indicatif 228. */
-function tmoneyPhone(raw: string) {
-  if (!/^\+?[\d\s().-]+$/.test(raw)) return null
-  const digits = raw.replace(/\D/g, "").replace(/^(00)?228(?=\d{8}$)/, "")
-  return /^\d{8}$/.test(digits) ? digits.replace(/(\d{2})(?=\d)/g, "$1 ") : null
-}
 
 export async function placeServiceOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const parsed = orderSchema.safeParse(input)
@@ -70,10 +66,10 @@ export async function placeServiceOrder(input: PlaceOrderInput): Promise<PlaceOr
   const spot = parsed.data.tableToken ? await spotByToken(parsed.data.tableToken) : null
   if (parsed.data.tableToken && !spot) return { ok: false, error: "table" }
   const remote = !spot
-  const mode = paymentMode()
-  if (remote && mode === "off") return { ok: false, error: "unavailable" }
-  const phone = remote ? tmoneyPhone(parsed.data.phone) : null
-  if (remote && !phone) return { ok: false, error: "phone" }
+  if (remote && fedapayMode() !== "fedapay") return { ok: false, error: "unavailable" }
+  const parsedPhone = remote ? parsePhone(parsed.data.phone, parsed.data.country) : null
+  if (remote && !parsedPhone) return { ok: false, error: "phone" }
+  const phone = parsedPhone?.e164 ?? null
   if (phone) {
     const waiting = await prisma.serviceTicket.count({
       where: { phone, status: "AWAITING_PAYMENT", createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) } },
@@ -106,10 +102,18 @@ export async function placeServiceOrder(input: PlaceOrderInput): Promise<PlaceOr
     },
   })
 
-  if (!phone) return { ok: true, reference }
-  const payment = await openRemotePayment({ id: ticket.id, reference, totalAmount, phone })
+  if (!parsedPhone) return { ok: true, reference }
+  const payment = await openRemotePayment({
+    id: ticket.id,
+    reference,
+    totalAmount,
+    phone: parsedPhone.e164,
+    national: parsedPhone.national,
+    country: parsedPhone.iso,
+    locale: parsed.data.locale,
+  })
   if (!payment.ok) return { ok: false, error: "payment" }
-  return { ok: true, reference, payment: { reference: payment.reference, simulated: mode === "simulation" } }
+  return { ok: true, reference, payUrl: payment.payUrl }
 }
 
 export async function currentBarCode(): Promise<string> {

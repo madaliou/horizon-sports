@@ -27,7 +27,7 @@ export async function checkOrderPayment(reference: string): Promise<RemotePaymen
   const parsed = paymentRef.safeParse(reference)
   if (!parsed.success) return null
   try {
-    return await remotePaymentState(parsed.data)
+    return await remotePaymentState(parsed.data, true)
   } catch {
     return "pending"
   }

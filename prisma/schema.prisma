@@ -1172,7 +1172,7 @@ model ServiceTicket {
   guestName   String              @db.VarChar(120)
   tableLabel  String?             @db.VarChar(80)
   note        String?             @db.VarChar(255)
-  /// Commandé hors du complexe (sans QR code de table) : payé par T-Money avant d'arriver à la caisse.
+  /// Commandé hors du complexe (sans QR code de table) : payé en ligne avant d'arriver à la caisse.
   remote      Boolean             @default(false)
   phone       String?             @db.VarChar(30)
   status      ServiceTicketStatus @default(AWAITING_BAR)
@@ -1645,6 +1645,7 @@ enum PaymentStatus {
 
 enum PaymentMethod {
   TMONEY
+  FEDAPAY
   CASH
   BANK_TRANSFER
   OTHER
