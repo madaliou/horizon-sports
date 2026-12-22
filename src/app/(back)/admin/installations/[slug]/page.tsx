@@ -7,10 +7,10 @@ import { AdminHeading } from "@/components/admin/admin-frame"
 import { ConfirmAction } from "@/components/site-dialog"
 import { formatXof } from "@/lib/money"
 import { requirePagePermission } from "@/lib/auth/session"
-import { clockLabel, dayName, getAdminFacility } from "@/modules/facilities/admin"
-import { removePrice, removeSchedule } from "@/modules/facilities/actions"
+import { clockLabel, getAdminFacility } from "@/modules/facilities/admin"
+import { removeActivity, removePrice, removeSchedule } from "@/modules/facilities/actions"
 
-import { FacilityForm, PriceForm, ScheduleForm } from "./forms"
+import { ActivityForm, ActivityRow, FacilityForm, PriceForm, PriceRow, ScheduleForm, ScheduleRow } from "./forms"
 
 export const metadata: Metadata = {
   title: "Installation",
@@ -51,6 +51,10 @@ async function Editor({ params }: { params: Params }) {
           usageConditions: facility.usageConditions ?? "",
           usageConditionsEn: facility.usageConditionsEn ?? "",
           capacity: facility.capacity === null ? "" : String(facility.capacity),
+          lengthMeters: facility.lengthMeters,
+          widthMeters: facility.widthMeters,
+          surface: facility.surface ?? "",
+          surfaceEn: facility.surfaceEn ?? "",
           status: facility.status,
           isPublic: facility.isPublic,
         }}
@@ -63,17 +67,24 @@ async function Editor({ params }: { params: Params }) {
         ) : (
           <ul className="mt-4 flex flex-col">
             {facility.schedules.map((slot) => (
-              <li key={slot.id} className="flex items-center justify-between gap-4 border-b border-line py-2 text-sm">
-                <span>
-                  {dayName(slot.dayOfWeek)} · {clockLabel(slot.opensAt)} – {clockLabel(slot.closesAt)}
-                </span>
-                <ConfirmAction
-                  action={removeSchedule}
-                  fields={{ facilityId: facility.id, slug: facility.slug, id: slot.id }}
-                  trigger="Retirer"
-                  title="Retirer l’horaire"
-                  text={`Retirer ${dayName(slot.dayOfWeek)} · ${clockLabel(slot.opensAt)} – ${clockLabel(slot.closesAt)} ?`}
+              <li key={slot.id}>
+                <ScheduleRow
+                  facilityId={facility.id}
+                  slug={facility.slug}
+                  id={slot.id}
+                  dayOfWeek={slot.dayOfWeek}
+                  opensAt={clockLabel(slot.opensAt)}
+                  closesAt={clockLabel(slot.closesAt)}
                 />
+                <div className="-mt-1 mb-2 flex justify-end">
+                  <ConfirmAction
+                    action={removeSchedule}
+                    fields={{ facilityId: facility.id, slug: facility.slug, id: slot.id }}
+                    trigger="Retirer"
+                    title="Retirer l’horaire"
+                    text={`Retirer ${clockLabel(slot.opensAt)} – ${clockLabel(slot.closesAt)} ?`}
+                  />
+                </div>
               </li>
             ))}
           </ul>
@@ -89,25 +100,70 @@ async function Editor({ params }: { params: Params }) {
         ) : (
           <ul className="mt-4 flex flex-col">
             {facility.priceRules.map((price) => (
-              <li key={price.id} className="flex items-center justify-between gap-4 border-b border-line py-2 text-sm">
-                <span>
-                  {price.label}
-                  {price.labelEn ? <span className="text-muted" lang="en"> / {price.labelEn}</span> : null}
-                  <span className="text-muted"> · {formatXof(price.amount)} F CFA</span>
-                  {price.active ? "" : " · inactif"}
-                </span>
-                <ConfirmAction
-                  action={removePrice}
-                  fields={{ facilityId: facility.id, slug: facility.slug, id: price.id }}
-                  trigger="Retirer"
-                  title="Retirer le tarif"
-                  text={`Retirer « ${price.label} » (${formatXof(price.amount)} F CFA) ?`}
+              <li key={price.id}>
+                <PriceRow
+                  facilityId={facility.id}
+                  slug={facility.slug}
+                  id={price.id}
+                  labelFr={price.label}
+                  labelEn={price.labelEn ?? ""}
+                  amount={price.amount}
+                  durationMinutes={price.durationMinutes === null ? "" : String(price.durationMinutes)}
+                  active={price.active}
                 />
+                <div className="-mt-1 mb-2 flex justify-end">
+                  <ConfirmAction
+                    action={removePrice}
+                    fields={{ facilityId: facility.id, slug: facility.slug, id: price.id }}
+                    trigger="Retirer"
+                    title="Retirer le tarif"
+                    text={`Retirer « ${price.label} » (${formatXof(price.amount)} F CFA) ?`}
+                  />
+                </div>
               </li>
             ))}
           </ul>
         )}
         <PriceForm facilityId={facility.id} slug={facility.slug} />
+      </section>
+
+      <section className="mt-12 max-w-3xl border-t border-line pt-8">
+        <h2 className="font-display text-2xl">Activités</h2>
+        <p className="mt-2 text-sm text-muted">
+          Match, entraînement ou autre usage du lieu. Un montant vide reprend le tarif publié du créneau.
+        </p>
+        {facility.activities.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">Aucune activité publiée.</p>
+        ) : (
+          <ul className="mt-4 flex flex-col">
+            {facility.activities.map((activity) => (
+              <li key={activity.id}>
+                <ActivityRow
+                  facilityId={facility.id}
+                  slug={facility.slug}
+                  id={activity.id}
+                  name={activity.name}
+                  nameEn={activity.nameEn ?? ""}
+                  description={activity.description ?? ""}
+                  descriptionEn={activity.descriptionEn ?? ""}
+                  durationMinutes={activity.durationMinutes === null ? "" : String(activity.durationMinutes)}
+                  price={activity.price === null ? "" : String(activity.price)}
+                  active={activity.active}
+                />
+                <div className="-mt-1 mb-2 flex justify-end">
+                  <ConfirmAction
+                    action={removeActivity}
+                    fields={{ facilityId: facility.id, slug: facility.slug, id: activity.id }}
+                    trigger="Retirer"
+                    title="Retirer l’activité"
+                    text={`Retirer « ${activity.name} » ?`}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ActivityForm facilityId={facility.id} slug={facility.slug} />
       </section>
     </>
   )
