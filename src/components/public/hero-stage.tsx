@@ -72,11 +72,10 @@ export function HeroStage({
           </div>
         ))}
       </div>
-      <span className="pointer-events-none absolute inset-0 bg-[#1e2a4a]/20" aria-hidden />
-      <span className="pointer-events-none absolute inset-y-0 left-0 w-[70%] bg-gradient-to-r from-[#1e2a4a]/45 to-transparent md:w-[55%]" aria-hidden />
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#d4e0ee] via-[#1e2a4a]/35 to-transparent" aria-hidden />
+      <span className="pointer-events-none absolute inset-0 bg-[#1e2a4a]/8" aria-hidden />
+      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-[#1e2a4a]/75 via-[#1e2a4a]/28 to-transparent" aria-hidden />
       <div className="pointer-events-none absolute inset-x-0 bottom-0">
-        <div className="relative mx-auto w-full max-w-[90rem] px-5 pt-8 pb-16 md:px-8 md:pb-20">
+        <div className="relative mx-auto w-full max-w-[90rem] px-5 pt-8 pb-10 md:px-8 md:pb-14">
           <span className="block h-1 w-14 bg-[#c9a44a]" />
           <h1 className="mt-3 max-w-3xl font-display text-4xl tracking-tight text-[#fffdf8] [text-shadow:0_2px_18px_rgba(30,42,74,0.55)] md:text-6xl">
             {current.name}

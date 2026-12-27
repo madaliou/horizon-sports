@@ -8,6 +8,7 @@ export type BoardTicket = {
   totalAmount: number
   hasFood: boolean
   remote: boolean
+  takeaway: boolean
   phone: string | null
   prepaid: boolean
   createdAt: string
@@ -32,6 +33,7 @@ export function toBoardTicket(ticket: TicketRow): BoardTicket {
     totalAmount: ticket.totalAmount,
     hasFood: ticket.hasFood,
     remote: ticket.remote,
+    takeaway: ticket.takeaway,
     phone: ticket.phone,
     prepaid: ticket.prepaidAt !== null,
     createdAt: ticket.createdAt.toISOString(),

@@ -69,6 +69,11 @@ export function TicketBoard({
             <span className={`text-muted ${board === "bar" ? "text-xs" : "shrink-0 text-right text-sm"}`}>{board === "service" ? SERVICE_STATUS[ticket.status] : STATUS[ticket.status]}</span>
           </div>
           <p className="mt-1 text-sm">{board === "bar" && (ticket.tableLabel || ticket.remote) ? ticket.reference : board !== "bar" ? ticket.reference : null}</p>
+          {ticket.takeaway ? (
+            <p className="mt-1">
+              <span className="rounded-full bg-[#3b6ba8]/12 px-2 py-0.5 text-xs font-medium text-[#2b5689]">À emporter</span>
+            </p>
+          ) : null}
           {ticket.remote ? (
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
               <span className={`rounded-full px-2 py-0.5 ${ticket.prepaid ? "bg-[#1f8a4c]/12 text-[#1f6b3c]" : "bg-[#c9a44a]/20 text-[#7a5a10]"}`}>
@@ -206,7 +211,10 @@ function CancelTicket({ ticket, compact, onCancelled }: { ticket: BoardTicket; c
           <div className="mt-5 rounded-2xl bg-[#f6f1e7] px-4 py-3">
             <p className="flex items-baseline justify-between gap-3">
               <span className="font-display text-xl">{ticket.reference}</span>
-              <span className="text-sm text-[#6b645c]">{ticket.tableLabel ?? (ticket.remote ? "À distance" : "Sans table")}</span>
+              <span className="text-sm text-[#6b645c]">
+                {ticket.tableLabel ?? (ticket.remote ? "À distance" : "Sans table")}
+                {ticket.takeaway ? " · À emporter" : ""}
+              </span>
             </p>
             <ul className="mt-2">
               {ticket.items.map((item) => (

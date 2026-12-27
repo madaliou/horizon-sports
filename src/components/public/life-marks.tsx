@@ -2,7 +2,7 @@ const MARKS = ["football", "tennis", "basket", "gym", "pool", "table"] as const
 
 export function LifeMarks() {
   return (
-    <section className="bg-[#f6f1e7] py-16 md:py-20" aria-hidden>
+    <section className="py-20 md:py-28" aria-hidden>
       <style href="life-marks">{LIFE_CSS}</style>
       <div className="mx-auto w-full max-w-[90rem] px-5 md:px-8">
       <ul className="life-row">

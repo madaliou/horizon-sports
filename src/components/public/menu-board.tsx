@@ -1,15 +1,61 @@
 "use client"
 
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 
 import { pick, type Locale } from "@/i18n/config"
 import type { Dictionary } from "@/i18n/dictionaries"
 import { formatXof } from "@/lib/money"
 import type { MenuHouse, MenuLine, PublishedMenu } from "@/modules/menu/types"
 
+import { cancelClass, SiteDialog } from "@/components/site-dialog"
+
 import { OrderTray, type BasketLine, type MenuPick, type OrderTable } from "./order-tray"
 
 const TABLE_KEY = "horizon.table"
+const BASKET_KEY = "horizon.basket"
+
+const NO_LINES: BasketLine[] = []
+let basketCache: BasketLine[] | null = null
+const basketListeners = new Set<() => void>()
+
+function emptyBasket() {
+  return NO_LINES
+}
+
+function basketSnapshot() {
+  basketCache ??= savedBasket()
+  return basketCache
+}
+
+function subscribeBasket(listener: () => void) {
+  basketListeners.add(listener)
+  return () => {
+    basketListeners.delete(listener)
+  }
+}
+
+/** Remplace le panier et le garde pour la durée de la visite (session du navigateur). */
+function setBasket(next: BasketLine[] | ((current: BasketLine[]) => BasketLine[])) {
+  const lines = typeof next === "function" ? next(basketSnapshot()) : next
+  basketCache = lines
+  if (lines.length > 0) window.sessionStorage.setItem(BASKET_KEY, JSON.stringify(lines))
+  else window.sessionStorage.removeItem(BASKET_KEY)
+  basketListeners.forEach((listener) => listener())
+}
+
+function savedBasket(): BasketLine[] {
+  if (typeof window === "undefined") return []
+  try {
+    const value = JSON.parse(window.sessionStorage.getItem(BASKET_KEY) ?? "[]") as unknown
+    if (!Array.isArray(value)) return []
+    return value.filter(
+      (line): line is BasketLine =>
+        !!line && typeof line.name === "string" && typeof line.label === "string" && Number.isInteger(line.quantity) && line.quantity > 0 && typeof line.price === "number",
+    )
+  } catch {
+    return []
+  }
+}
 
 function savedTable(): OrderTable | null {
   if (typeof window === "undefined") return null
@@ -48,8 +94,9 @@ export function MenuBoard({
   }
 
   const [part, setPart] = useState<"restaurant" | "bar">("restaurant")
-  const [lines, setLines] = useState<BasketLine[]>([])
+  const lines = useSyncExternalStore(subscribeBasket, basketSnapshot, emptyBasket)
   const [open, setOpen] = useState(false)
+  const [choice, setChoice] = useState<{ name: string; label: string; price: number; quantity: number } | null>(null)
   const count = lines.reduce((sum, line) => sum + line.quantity, 0)
   const catalog = useMemo(() => {
     const dish = (item: MenuLine): MenuPick => ({ name: item.name, label: pick(lang, item.name, item.nameEn), price: item.price, kind: "DISH" })
@@ -60,9 +107,22 @@ export function MenuBoard({
     }
   }, [lang, menu])
 
-  function add(name: string, label: string, price: number) {
-    setLines([{ name, label, quantity: 1, price }])
-    setOpen(true)
+  function askAdd(name: string, label: string, price: number) {
+    setChoice({ name, label, price, quantity: 1 })
+  }
+
+  function confirmAdd() {
+    if (!choice) return
+    setBasket((current) => {
+      const found = current.find((line) => line.name === choice.name)
+      if (!found) return [...current, { name: choice.name, label: choice.label, quantity: choice.quantity, price: choice.price }]
+      return current.map((line) => (line.name === choice.name ? { ...line, quantity: Math.min(12, line.quantity + choice.quantity) } : line))
+    })
+    setChoice(null)
+  }
+
+  function qtyOf(name: string) {
+    return lines.find((line) => line.name === name)?.quantity ?? 0
   }
 
   const total = lines.reduce((sum, line) => sum + line.price * line.quantity, 0)
@@ -113,7 +173,8 @@ export function MenuBoard({
                   addLabel={t.order.add}
                   moreLabel={t.more}
                   lessLabel={t.less}
-                  onAdd={add}
+                  onAdd={askAdd}
+                  qtyOf={qtyOf}
                 />
               ))}
             </div>
@@ -124,7 +185,7 @@ export function MenuBoard({
                 <p className="mt-2 max-w-xl text-base leading-6 text-[#2c3344]">{pick(lang, menu.sides.text, menu.sides.textEn)}</p>
                 <ul className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
                   {menu.sides.items.map((dish) => (
-                    <SideChip key={dish.name} dish={dish} lang={lang} currency={currency} addLabel={t.order.add} onAdd={add} />
+                    <SideChip key={dish.name} dish={dish} lang={lang} currency={currency} addLabel={t.order.add} onAdd={askAdd} qty={qtyOf(dish.name)} />
                   ))}
                 </ul>
               </article>
@@ -134,20 +195,35 @@ export function MenuBoard({
       ) : (
         <section className="mt-6 md:mt-10">
           <SectionTitle eyebrow={t.models} title={t.bar} text={t.barText} />
-          <div className="mt-8 grid gap-4">{barRows(menu.houses, lang, currency, t.order.add, add)}</div>
+          <div className="mt-8 grid gap-4">{barRows(menu.houses, lang, currency, t.order.add, askAdd, qtyOf)}</div>
         </section>
       )}
-      {count > 0 && !open ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#f3e6b2] bg-[#3b6ba8] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={() => setOpen(true)} className="flex h-12 w-full cursor-pointer items-center justify-between text-base text-[#fffdf8]">
-            <span>
-              {t.order.resume} · {count}
+      {count > 0 && !open && !choice ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="pointer-events-auto flex h-14 w-full max-w-md cursor-pointer items-center justify-between gap-4 rounded-full bg-[#1e2a4a] px-6 text-[#fffdf8] shadow-[0_18px_40px_-12px_rgba(30,42,74,0.75)] ring-1 ring-[#c9a44a]/50"
+          >
+            <span className="min-w-0 truncate text-base">
+              {count} {count > 1 ? t.order.items : t.order.item}
+              <span className="text-[#f3e6b2]"> · {t.order.resume}</span>
             </span>
-            <span className="tabular-nums">
-              {formatXof(total)} {currency}
+            <span className="shrink-0 font-display text-lg tabular-nums">
+              {formatXof(total)} <span className="font-sans text-[11px] text-[#f3e6b2]">{currency}</span>
             </span>
           </button>
         </div>
+      ) : null}
+      {choice ? (
+        <AddConfirm
+          pick={choice}
+          currency={currency}
+          copy={t.order}
+          onQuantity={(quantity) => setChoice({ ...choice, quantity })}
+          onConfirm={confirmAdd}
+          onClose={() => setChoice(null)}
+        />
       ) : null}
       {open ? (
         <OrderTray
@@ -158,7 +234,7 @@ export function MenuBoard({
           currency={currency}
           copy={t.order}
           locale={lang}
-          onChange={setLines}
+          onChange={setBasket}
           onTableLost={forgetTable}
           onClose={() => setOpen(false)}
         />
@@ -200,6 +276,7 @@ function Family({
   moreLabel,
   lessLabel,
   onAdd,
+  qtyOf,
 }: {
   id: string
   cover: string
@@ -212,6 +289,7 @@ function Family({
   moreLabel: string
   lessLabel: string
   onAdd: (name: string, label: string, price: number) => void
+  qtyOf: (name: string) => number
 }) {
   const [expanded, setExpanded] = useState(false)
   const preview = 5
@@ -229,7 +307,7 @@ function Family({
       </div>
       <ul className="px-5 py-2 md:px-7">
         {visible.map((dish) => (
-          <DishLine key={dish.name} dish={dish} lang={lang} currency={currency} addLabel={addLabel} onAdd={onAdd} />
+          <DishLine key={dish.name} dish={dish} lang={lang} currency={currency} addLabel={addLabel} onAdd={onAdd} qty={qtyOf(dish.name)} />
         ))}
       </ul>
       {items.length > preview ? (
@@ -247,12 +325,14 @@ function SideChip({
   currency,
   addLabel,
   onAdd,
+  qty,
 }: {
   dish: MenuLine
   lang: Locale
   currency: string
   addLabel: string
   onAdd: (name: string, label: string, price: number) => void
+  qty: number
 }) {
   const label = pick(lang, dish.name, dish.nameEn)
   return (
@@ -263,7 +343,7 @@ function SideChip({
         {formatXof(dish.price)} <span className="text-sm text-[#1e2a4a]">{currency}</span>
       </span>
       <span className="mt-3">
-        <PlusButton label={addLabel} onClick={() => onAdd(dish.name, label, dish.price)} />
+        <PlusButton label={addLabel} onClick={() => onAdd(dish.name, label, dish.price)} qty={qty} />
       </span>
     </li>
   )
@@ -275,12 +355,14 @@ function DishLine({
   currency,
   addLabel,
   onAdd,
+  qty,
 }: {
   dish: MenuLine
   lang: Locale
   currency: string
   addLabel: string
   onAdd: (name: string, label: string, price: number) => void
+  qty: number
 }) {
   const label = pick(lang, dish.name, dish.nameEn)
   return (
@@ -295,7 +377,7 @@ function DishLine({
         </span>
         <span className="mt-0.5 block text-base leading-6 text-[#2c3344]">{pick(lang, dish.detail, dish.detailEn)}</span>
       </span>
-      <PlusButton label={addLabel} onClick={() => onAdd(dish.name, label, dish.price)} />
+      <PlusButton label={addLabel} onClick={() => onAdd(dish.name, label, dish.price)} qty={qty} />
     </li>
   )
 }
@@ -316,6 +398,7 @@ function barRows(
   currency: string,
   addLabel: string,
   onAdd: (name: string, label: string, price: number) => void,
+  qtyOf: (name: string) => number,
 ) {
   const rows: ReactNode[] = []
   let pair: MenuHouse[] = []
@@ -325,14 +408,14 @@ function barRows(
     pair = []
     rows.push(
       <div key={batch.map((house) => house.id).join("-")} className="grid items-start gap-4 lg:grid-cols-2">
-        {batch.map((house) => houseCard(house, lang, currency, addLabel, onAdd, true))}
+        {batch.map((house) => houseCard(house, lang, currency, addLabel, onAdd, qtyOf, true))}
       </div>,
     )
   }
   for (const house of houses) {
     if (house.wide || house.groups.length > 1) {
       flush()
-      rows.push(houseCard(house, lang, currency, addLabel, onAdd, house.groups.length < 2))
+      rows.push(houseCard(house, lang, currency, addLabel, onAdd, qtyOf, house.groups.length < 2))
     } else {
       pair.push(house)
       if (pair.length === 2) flush()
@@ -348,6 +431,7 @@ function houseCard(
   currency: string,
   addLabel: string,
   onAdd: (name: string, label: string, price: number) => void,
+  qtyOf: (name: string) => number,
   single: boolean,
 ) {
   return (
@@ -362,6 +446,7 @@ function houseCard(
           split={group.split}
           addLabel={addLabel}
           onAdd={onAdd}
+          qtyOf={qtyOf}
         />
       ))}
     </HouseCard>
@@ -403,6 +488,7 @@ function DrinkGroup({
   split = false,
   addLabel,
   onAdd,
+  qtyOf,
 }: {
   title?: string
   drinks: MenuLine[]
@@ -411,6 +497,7 @@ function DrinkGroup({
   split?: boolean
   addLabel: string
   onAdd: (name: string, label: string, price: number) => void
+  qtyOf: (name: string) => number
 }) {
   return (
     <div>
@@ -430,7 +517,7 @@ function DrinkGroup({
                 </span>
                 <span className="mt-0.5 block text-base leading-6 text-[#2c3344]">{pick(lang, drink.detail, drink.detailEn)}</span>
               </span>
-              <PlusButton label={addLabel} onClick={() => onAdd(drink.name, label, drink.price)} />
+              <PlusButton label={addLabel} onClick={() => onAdd(drink.name, label, drink.price)} qty={qtyOf(drink.name)} />
             </li>
           )
         })}
@@ -439,11 +526,73 @@ function DrinkGroup({
   )
 }
 
-function PlusButton({ label, onClick }: { label: string; onClick: () => void }) {
+function PlusButton({ label, onClick, qty }: { label: string; onClick: () => void; qty: number }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-[#3b6ba8] text-2xl leading-none text-[#fffdf8]">
-      +
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className={`grid size-12 shrink-0 cursor-pointer place-items-center rounded-full text-xl leading-none ${
+        qty > 0 ? "bg-[#1e2a4a] text-[#fffdf8] ring-2 ring-[#c9a44a]" : "bg-[#3b6ba8] text-2xl text-[#fffdf8]"
+      }`}
+    >
+      {qty > 0 ? qty : "+"}
     </button>
   )
 }
 
+function AddConfirm({
+  pick,
+  currency,
+  copy,
+  onQuantity,
+  onConfirm,
+  onClose,
+}: {
+  pick: { name: string; label: string; price: number; quantity: number }
+  currency: string
+  copy: Dictionary["menu"]["order"]
+  onQuantity: (quantity: number) => void
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  return (
+    <SiteDialog title={copy.confirmAdd} onClose={onClose}>
+      <div className="mt-5 rounded-2xl bg-[#f6f1e7] px-4 py-4">
+        <p className="font-display text-2xl leading-tight text-[#1e2a4a]">{pick.label}</p>
+        <p className="mt-1 font-display text-xl tabular-nums text-[#1e2a4a]">
+          {formatXof(pick.price)} <span className="font-sans text-sm text-[#1e2a4a]/50">{currency}</span>
+        </p>
+        <div className="mt-4 flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={copy.decrease}
+            disabled={pick.quantity <= 1}
+            onClick={() => onQuantity(Math.max(1, pick.quantity - 1))}
+            className="grid size-11 cursor-pointer place-items-center rounded-full bg-[#fffdf8] text-xl text-[#1e2a4a] disabled:opacity-40"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-lg tabular-nums">{pick.quantity}</span>
+          <button
+            type="button"
+            aria-label={copy.increase}
+            disabled={pick.quantity >= 12}
+            onClick={() => onQuantity(Math.min(12, pick.quantity + 1))}
+            className="grid size-11 cursor-pointer place-items-center rounded-full bg-[#3b6ba8] text-xl text-[#fffdf8] disabled:opacity-40"
+          >
+            +
+          </button>
+        </div>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+        <button type="button" onClick={onClose} className={cancelClass}>
+          {copy.cancelAdd}
+        </button>
+        <button type="button" onClick={onConfirm} className="inline-flex h-12 cursor-pointer items-center rounded-full bg-[#3b6ba8] px-5 text-base text-[#fffdf8]">
+          {copy.confirmAddAction}
+        </button>
+      </div>
+    </SiteDialog>
+  )
+}

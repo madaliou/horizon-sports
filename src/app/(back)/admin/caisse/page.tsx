@@ -58,7 +58,8 @@ async function CashierDesk({ searchParams }: { searchParams: Search }) {
                     ? new Intl.DateTimeFormat("fr-FR", period === "jour" ? { timeStyle: "short" } : { dateStyle: "short", timeStyle: "short" }).format(ticket.paidAt)
                     : ""}
                   {" · "}
-                  {ticket.tableLabel ?? (ticket.remote ? "À distance" : "Sans table")} · {ticket.reference}
+                  {ticket.tableLabel ?? (ticket.remote ? "À distance" : "Sans table")}
+                  {ticket.takeaway ? " · À emporter" : ""} · {ticket.reference}
                   <span className="ml-2 tabular-nums">{formatXof(ticket.totalAmount)} F CFA</span>
                 </span>
                 <Link href={`/admin/caisse/${ticket.reference}`} className="shrink-0 underline decoration-line underline-offset-4">
