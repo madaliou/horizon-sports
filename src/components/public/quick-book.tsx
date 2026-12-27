@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useActionState, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 
 import { cancelClass, primaryClass, SiteDialog } from "@/components/site-dialog"
@@ -12,6 +12,41 @@ import { PhoneField } from "./phone-field"
 import { confirmPitch } from "@/modules/bookings/confirm"
 import { confirmOffer } from "@/modules/bookings/confirm-offer"
 import { BOOKING_HORIZON_DAYS, SLOT_MINUTES } from "@/modules/bookings/slots"
+
+function GlobeScene({
+  className,
+  children,
+}: {
+  className: string
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setInView(true)
+      return
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true)
+          io.disconnect()
+        }
+      },
+      { threshold: 0.18, rootMargin: "0px 0px -8% 0px" },
+    )
+    io.observe(node)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <div ref={ref} className={`${className}${inView ? " is-in" : ""}`}>
+      {children}
+    </div>
+  )
+}
 
 type Offer = { code: string; name: string; price: number; detail: string; group?: "session" | "plan" }
 type PitchDraft = { kind: "pitch"; slug: string; path: string; name: string; day: Date; minutes: number }
@@ -352,7 +387,7 @@ export function QuickBook({
         submit()
       }}
     >
-      <div data-mode={opened ? mode : "gate"} className="book-stage relative overflow-hidden rounded-[2rem] border border-[#3b6ba8]/20 px-4 py-5 text-[#1e2a4a] shadow-[0_24px_48px_-32px_rgba(59,107,168,0.28)] md:px-8 md:py-6">
+      <div data-mode={opened ? mode : "gate"} className="book-stage relative overflow-hidden rounded-[2rem] border border-[#1e2a4a]/10 px-5 py-7 text-[#1e2a4a] shadow-[0_28px_56px_-36px_rgba(30,42,74,0.28)] md:px-10 md:py-9">
         <span className="book-stars" aria-hidden />
         <span key={stage} className="gold-draw relative z-10 block h-1 w-24 bg-[#c9a44a]" />
         <div className="relative z-10">
@@ -362,12 +397,16 @@ export function QuickBook({
         {rank > 0 ? <Rail steps={steps} current={rank} onJump={jump} label={labels.journey} /> : null}
         <div className="stage-viewport relative mt-2">
         {stage === "gate" ? (
-        <div key="gate" className={`${motion === "back" ? "screen-back" : ""} gate globe-scene`}>
+        <GlobeScene key="gate" className={`${glide} gate globe-scene`}>
           <span className="orbit-belt" aria-hidden />
           <div className="planet-wrap" aria-hidden>
             <span className="orbit-ring orbit-ring-a" />
             <span className="orbit-ring orbit-ring-b" />
+            <span className="orbit-sat orbit-sat-a"><span /></span>
+            <span className="orbit-sat orbit-sat-b"><span /></span>
             <span className="planet">
+              <span className="planet-surface" />
+              <span className="planet-shine" />
               <span className="equator" />
               <span className="meridian" />
               <span className="meridian-tilt">
@@ -394,29 +433,33 @@ export function QuickBook({
                 }}
                 className={`globe-btn globe-pos-${index + 1}`}
               >
-                <span className="globe-hold">
-                  <span className="globe-spin" aria-hidden />
-                  <img src={photo} alt="" className="globe-photo" style={{ objectPosition: focus }} />
-                </span>
-                <span className="globe-copy">
-                  <span className="globe-name">{label}</span>
-                  <span className="globe-cue">{cue}</span>
+                <span className="globe-drop">
+                  <span className="globe-hold">
+                    <span className="globe-spin" aria-hidden />
+                    <img src={photo} alt="" className="globe-photo" style={{ objectPosition: focus }} />
+                  </span>
+                  <span className="globe-copy">
+                    <span className="globe-name">{label}</span>
+                    <span className="globe-cue">{cue}</span>
+                  </span>
                 </span>
               </button>
           ))}
           </div>
           <Link href={locale === "en" ? "/en/menu" : "/menu"} className="globe-btn globe-pos-4">
-            <span className="globe-hold">
-              <span className="globe-spin" aria-hidden />
-              <img src="/images/slide/bar-restaurant-5.jpg" alt="" className="globe-photo" style={{ objectPosition: "18% 48%" }} />
-            </span>
-            <span className="globe-copy">
-              <span className="globe-name">{labels.barTitle}</span>
-              <span className="globe-cue">{labels.barCue}</span>
+            <span className="globe-drop">
+              <span className="globe-hold">
+                <span className="globe-spin" aria-hidden />
+                <img src="/images/slide/bar-restaurant-5.jpg" alt="" className="globe-photo" style={{ objectPosition: "18% 48%" }} />
+              </span>
+              <span className="globe-copy">
+                <span className="globe-name">{labels.barTitle}</span>
+                <span className="globe-cue">{labels.barCue}</span>
+              </span>
             </span>
           </Link>
           </div>
-        </div>
+        </GlobeScene>
         ) : null}
 
         {stage === "pitches" ? (
@@ -763,8 +806,8 @@ function Rail({ steps, current, onJump, label }: { steps: string[]; current: num
               className={`flex items-center gap-2 rounded-full px-1.5 py-1 ${done ? "cursor-pointer" : "cursor-default"}`}
             >
               <span
-                className={`rail-dot grid size-7 place-items-center rounded-full font-display text-xs ${
-                  active ? "is-active" : done ? "is-done" : "is-todo"
+                className={`grid size-7 place-items-center rounded-full font-display text-xs ${
+                  active ? "bg-[#c9a44a] text-[#1e2a4a]" : done ? "bg-[#3b6ba8] text-[#fffdf8]" : "bg-[#1e2a4a]/15 text-[#1e2a4a]"
                 }`}
               >
                 {index + 1}
@@ -846,7 +889,7 @@ function OfferCard({
       aria-pressed={active}
       onClick={() => onSelect(item.code)}
       className={`offer-card slot-pop flex min-w-0 cursor-pointer flex-col items-start rounded-2xl border px-4 py-5 text-left ${
-        active ? "border-[#c9a44a] bg-[#c9a44a] text-[#1e2a4a]" : "text-[#1e2a4a]"
+        active ? "border-[#c9a44a] bg-[#c9a44a] text-[#1e2a4a]" : "border-[#c9a44a]/30 bg-[#fffdf8] text-[#1e2a4a]"
       }`}
       style={{ animationDelay: `${delay}ms` }}
     >
@@ -862,75 +905,124 @@ const JOURNEY_GLOBE = `
 @keyframes gold-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes slot-pop { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) scale(1); }
+  28% { transform: translateY(-11px) scale(1.03); }
+  42% { transform: translateY(0) scale(0.97); }
+  58% { transform: translateY(-6px) scale(1.015); }
+  72% { transform: translateY(0) scale(1); }
+}
 @keyframes drift { 50% { transform: translate(-36px, 28px) scale(1.08); } }
-@keyframes screen-forward { from { opacity: 0; transform: translate3d(72px, 18px, 0) rotateY(-12deg) scale(0.96); } to { opacity: 1; transform: none; } }
-@keyframes screen-back { from { opacity: 0; transform: translate3d(-72px, 14px, 0) rotateY(12deg) scale(0.96); } to { opacity: 1; transform: none; } }
-@keyframes planet-in { from { opacity: 0; transform: scale(0.42) rotate(-18deg); } 70% { opacity: 1; transform: scale(1.06) rotate(2deg); } to { opacity: 1; transform: none; } }
-@keyframes globe-bounce {
-  0% { opacity: 0; transform: translate3d(0, -28rem, 0); animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19); }
-  14% { opacity: 1; }
-  46% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
-  60% { transform: translate3d(0, -3.6rem, 0); animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19); }
-  74% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
-  84% { transform: translate3d(0, -1.55rem, 0); animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19); }
-  92% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
-  96% { transform: translate3d(0, -0.5rem, 0); animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19); }
+@keyframes planet-breathe {
+  0%, 100% { box-shadow: inset -22px -16px 32px rgba(30,42,74,0.42), 0 0 0 1px rgba(201,164,74,0.45), 0 20px 40px -18px rgba(30,42,74,0.22); }
+  50% { box-shadow: inset -22px -16px 32px rgba(30,42,74,0.42), 0 0 0 1px rgba(201,164,74,0.85), 0 0 32px 6px rgba(201,164,74,0.35), 0 20px 40px -18px rgba(30,42,74,0.22); }
+}
+@keyframes planet-bounce {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.07); }
+  52% { transform: scale(0.95); }
+  68% { transform: scale(1.03); }
+}
+@keyframes planet-tilt {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes shine-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes belt-pulse {
+  0%, 100% { opacity: 0.4; transform: rotate(-10deg) scale(1); }
+  50% { opacity: 0.9; transform: rotate(10deg) scale(1.04); }
+}
+@keyframes star-drift {
+  from { background-position: 0 0, 24px 36px; }
+  to { background-position: 48px 48px, 96px 108px; }
+}
+@keyframes globe-fall {
+  0% { opacity: 0; transform: translateY(-3.75rem) scale(0.94); }
+  58% { opacity: 1; transform: translateY(0.55rem) scale(1.04); }
+  74% { transform: translateY(-0.32rem) scale(0.98); }
+  88% { transform: translateY(0.14rem) scale(1.01); }
   100% { opacity: 1; transform: none; }
 }
+@keyframes photo-drift {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+@keyframes screen-forward { from { opacity: 0; transform: translate3d(72px, 18px, 0) rotateY(-12deg) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes screen-back { from { opacity: 0; transform: translate3d(-72px, 14px, 0) rotateY(12deg) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes dock-in { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @keyframes sheen { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
 .book-stage {
-  background: #d4e0ee;
-}
-.book-stage[data-mode="gate"] {
-  padding-top: 2.75rem;
+  background: #fffdf8;
 }
 .book-stage[data-mode="pitch"] {
-  background: #9ecaaa;
-  border-color: rgba(62, 122, 78, 0.38);
+  background: #f7faf4;
 }
 .book-stage[data-mode="gym"] {
-  background: #e4d4a0;
-  border-color: rgba(168, 138, 58, 0.4);
+  background: #fbf7ee;
 }
 .book-stage[data-mode="pool"] {
-  background: #8fc4dc;
-  border-color: rgba(58, 122, 158, 0.4);
+  background: #f4f8fb;
 }
 .book-stars {
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0;
+  background-image: radial-gradient(#c9a44a 1.1px, transparent 1.2px), radial-gradient(#1e2a4a 0.9px, transparent 1.1px);
+  background-size: 52px 52px, 78px 78px;
+  background-position: 0 0, 24px 36px;
+  animation: star-drift 36s linear infinite;
 }
+.book-stage[data-mode="gate"] .book-stars { opacity: 0.2; }
 .gold-draw { transform-origin: left center; animation: gold-draw 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .stage-viewport { perspective: 1400px; }
 .screen-forward { animation: screen-forward 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: center center; }
 .screen-back { animation: screen-back 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: center center; }
-.globe-scene { position: relative; display: flex; width: 100%; min-height: 0; margin-inline: 0; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
-.planet-wrap { position: relative; z-index: 1; width: 7.5rem; height: 7.5rem; flex: none; animation: planet-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.planet { position: absolute; inset: 12%; border-radius: 999px; background: radial-gradient(circle at 32% 26%, #fff8ea 0%, #e4d4a8 26%, #c9a44a 58%, #1e2a4a 86%); box-shadow: inset -22px -16px 32px rgba(30,42,74,0.42), 0 0 0 1px rgba(201,164,74,0.45), 0 20px 40px -18px rgba(30,42,74,0.22); overflow: hidden; }
+.globe-scene { position: relative; display: flex; width: 100%; min-height: 0; margin-inline: 0; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding-top: 0.75rem; }
+.planet-wrap { position: relative; z-index: 1; width: 8rem; height: 8rem; flex: none; animation: planet-tilt 9s ease-in-out infinite; }
+.planet { position: absolute; inset: 12%; border-radius: 999px; background: radial-gradient(circle at 32% 26%, #fff8ea 0%, #e4d4a8 26%, #c9a44a 58%, #1e2a4a 86%); box-shadow: inset -22px -16px 32px rgba(30,42,74,0.42), 0 0 0 1px rgba(201,164,74,0.45), 0 20px 40px -18px rgba(30,42,74,0.22); overflow: hidden; animation: planet-breathe 4.8s ease-in-out infinite, planet-bounce 2.4s ease-in-out infinite; }
+.planet-surface { position: absolute; inset: -30%; background: repeating-conic-gradient(from 18deg, rgba(30,42,74,0.16) 0 10deg, transparent 10deg 26deg); animation: spin 22s linear infinite; }
+.planet-shine { position: absolute; inset: -40%; background: conic-gradient(from 40deg, transparent 0 62%, rgba(255,253,248,0.45) 70%, transparent 82%); animation: shine-sweep 10s linear infinite; }
 .planet-wrap::after { content: ""; position: absolute; inset: -2%; border-radius: 999px; pointer-events: none; }
 .equator { position: absolute; left: -8%; right: -8%; top: 46%; height: 18%; border-radius: 50%; border: 1px solid rgba(201,164,74,0.45); }
 .meridian { position: absolute; inset: 8%; border-radius: 999px; border: 1px solid rgba(201,164,74,0.4); border-top-color: transparent; border-bottom-color: transparent; animation: spin 8s linear infinite; }
 .meridian-tilt { position: absolute; inset: 0; transform: rotate(62deg); }
 .meridian-slow { animation-duration: 12s; animation-direction: reverse; border-color: rgba(201,164,74,0.55); border-top-color: transparent; border-bottom-color: transparent; }
 .orbit-ring { position: absolute; left: 50%; top: 50%; border-radius: 999px; pointer-events: none; }
-.orbit-ring-a { width: min(22rem, 70%); aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(from 20deg, transparent 0 55%, rgba(201,164,74,0.7) 74%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); animation: spin 18s linear infinite; }
-.orbit-ring-b { width: min(28rem, 86%); aspect-ratio: 1; translate: -50% -50%; border: 1px dashed rgba(201,164,74,0.45); animation: spin 26s linear infinite reverse; }
+.orbit-ring-a { width: min(22rem, 70%); aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(from 20deg, transparent 0 55%, rgba(201,164,74,0.85) 74%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); animation: spin 14s linear infinite; }
+.orbit-ring-b { width: min(28rem, 86%); aspect-ratio: 1; translate: -50% -50%; border: 1px dashed rgba(201,164,74,0.55); animation: spin 22s linear infinite reverse; }
 .planet-wrap .orbit-ring-a { width: 175%; }
 .planet-wrap .orbit-ring-b { width: 235%; }
-.orbit-belt { position: absolute; z-index: 0; left: 50%; top: 50%; width: 88%; height: 38%; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 1px solid rgba(201,164,74,0.4); }
-.globe-orbit { display: grid; width: 100%; grid-template-columns: 1fr 1fr; gap: 0.75rem; z-index: 2; }
+.orbit-sat { position: absolute; inset: -22%; border-radius: 999px; pointer-events: none; animation: spin 11s linear infinite; }
+.orbit-sat-b { inset: -34%; animation-duration: 17s; animation-direction: reverse; }
+.orbit-sat span { position: absolute; top: 0; left: 50%; width: 0.55rem; height: 0.55rem; translate: -50% 0; border-radius: 999px; background: #c9a44a; box-shadow: 0 0 12px 2px rgba(201,164,74,0.8); }
+.orbit-sat-b span { width: 0.4rem; height: 0.4rem; background: #fffdf8; box-shadow: 0 0 10px 2px rgba(255,253,248,0.7); }
+.orbit-belt { position: absolute; z-index: 0; left: 50%; top: 50%; width: 88%; height: 38%; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 1px solid rgba(201,164,74,0.45); animation: belt-pulse 7s ease-in-out infinite; }
+.globe-orbit { display: grid; width: 100%; grid-template-columns: 1fr 1fr; gap: 0.6rem; z-index: 2; }
+.globe-drop { display: flex; width: 100%; min-width: 0; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
+.globe-scene.is-in .globe-drop { animation: globe-fall 0.95s ease both; }
+.globe-scene.is-in .globe-pos-1 .globe-drop { animation-delay: 0.05s; }
+.globe-scene.is-in .globe-pos-2 .globe-drop { animation-delay: 0.38s; }
+.globe-scene.is-in .globe-pos-3 .globe-drop { animation-delay: 0.71s; }
+.globe-scene.is-in .globe-pos-4 .globe-drop { animation-delay: 1.04s; }
+@media (max-width: 479px) {
+  .planet-wrap { width: 6.5rem; height: 6.5rem; }
+  .planet-wrap .orbit-ring-a { width: 148%; }
+  .planet-wrap .orbit-ring-b { width: 188%; }
+  .globe-name { font-size: 0.84rem; }
+  .globe-cue { font-size: 0.66rem; }
+}
 @media (min-width: 768px) {
   .globe-orbit { gap: 1rem; }
   .planet-wrap { width: 9.5rem; height: 9.5rem; }
 }
 @media (min-width: 1024px) {
-  .globe-scene { width: calc(100% + 4rem); min-height: 42rem; margin-inline: -2rem; }
+  .globe-scene { width: calc(100% + 4rem); min-height: 42rem; margin-inline: -2rem; padding-top: 0; }
   .planet-wrap { position: absolute; left: 50%; top: 50%; width: 12.5rem; height: 12.5rem; translate: -50% -50%; }
   .planet-wrap .orbit-ring-a { width: 148%; }
   .planet-wrap .orbit-ring-b { width: 178%; }
@@ -946,12 +1038,7 @@ const JOURNEY_GLOBE = `
   .globe-pos-2 { left: 1.75rem; }
   .globe-pos-3 { right: 1.75rem; }
 }
-.globe-btn { z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 0; color: inherit; padding: 0.25rem; text-decoration: none; transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1); }
-.globe-scene .globe-btn { animation: globe-bounce 1.05s linear backwards; }
-.globe-scene .globe-pos-1 { animation-delay: 0.08s; z-index: 3; }
-.globe-scene .globe-pos-2 { animation-delay: 1.16s; z-index: 4; }
-.globe-scene .globe-pos-3 { animation-delay: 2.24s; z-index: 5; }
-.globe-scene .globe-pos-4 { animation-delay: 3.32s; z-index: 6; }
+.globe-btn { z-index: 1; display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 0; color: inherit; padding: 0.25rem; text-decoration: none; transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (max-width: 767px) {
   .globe-btn { position: relative; }
 }
@@ -959,19 +1046,19 @@ const JOURNEY_GLOBE = `
   .globe-orbit:hover .globe-btn, .globe-orbit:focus-within .globe-btn { transform: scale(0.92); }
   .globe-orbit:hover .globe-btn:hover, .globe-orbit:focus-within .globe-btn:focus-visible { z-index: 8; transform: scale(1.12); }
 }
-.globe-hold { position: relative; display: grid; place-items: center; width: clamp(5.75rem, 30vw, 8rem); height: clamp(5.75rem, 30vw, 8rem); animation: floaty 5.6s ease-in-out 4.5s infinite; }
+.globe-hold { position: relative; display: grid; place-items: center; width: clamp(5.75rem, 30vw, 8rem); height: clamp(5.75rem, 30vw, 8rem); animation: floaty 5.6s ease-in-out infinite; }
 @media (min-width: 1024px) {
   .globe-hold { width: clamp(10.25rem, 14vw, 12.75rem); height: clamp(10.25rem, 14vw, 12.75rem); }
 }
-.globe-btn:nth-child(2) .globe-hold { animation-duration: 6.6s; animation-delay: 4.5s; }
-.globe-btn:nth-child(3) .globe-hold { animation-duration: 4.8s; animation-delay: 4.5s; }
+.globe-btn:nth-child(2) .globe-hold { animation-duration: 6.6s; animation-delay: -2.1s; }
+.globe-btn:nth-child(3) .globe-hold { animation-duration: 4.8s; animation-delay: -3.3s; }
 .globe-btn:hover .globe-hold, .globe-btn:focus-visible .globe-hold { animation-play-state: paused; }
 .globe-hold-sm { width: 4.25rem; height: 4.25rem; animation: none; flex: none; }
 .globe-spin { position: absolute; inset: 0; border-radius: 999px; background: conic-gradient(from 0deg, transparent 0 58%, rgba(201,164,74,0.75) 76%, transparent 88%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px)); animation: spin 8s linear infinite; }
-.globe-photo { position: absolute; z-index: 1; left: 50%; top: 50%; width: 94%; height: auto; aspect-ratio: 1; translate: -50% -50%; border-radius: 999px; object-fit: cover; box-shadow: 0 12px 28px -14px rgba(8, 12, 24, 0.85); }
+.globe-photo { position: absolute; z-index: 1; left: 50%; top: 50%; width: 94%; height: auto; aspect-ratio: 1; translate: -50% -50%; border-radius: 999px; object-fit: cover; box-shadow: 0 12px 28px -14px rgba(8, 12, 24, 0.85); animation: photo-drift 14s ease-in-out infinite; }
 .globe-btn:nth-child(2) .globe-spin { animation-duration: 11s; animation-direction: reverse; }
 .globe-btn:nth-child(3) .globe-spin { animation-duration: 6.5s; }
-.globe-pos-4 .globe-hold { animation-duration: 6.1s; animation-delay: 4.5s; }
+.globe-pos-4 .globe-hold { animation-duration: 6.1s; animation-delay: -2.6s; }
 .globe-pos-4 .globe-spin { animation-duration: 9.5s; animation-direction: reverse; }
 .globe-copy { margin-top: 0.28rem; width: 100%; padding: 0.28rem 0.5rem 0.32rem; border-radius: 0.65rem; background: #fffdf8; border: 1px solid rgba(30, 42, 74, 0.14); box-shadow: 0 8px 18px -12px rgba(30, 42, 74, 0.28); text-align: center; }
 @media (min-width: 1024px) {
@@ -987,13 +1074,13 @@ const JOURNEY_GLOBE = `
   .globe-pos-3,
   .globe-pos-4 { width: 16.25rem; }
 }
-.globe-pos-1 { background: #9ecaaa; border: 1px solid rgba(62, 122, 78, 0.5); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-1 .globe-drop { background: #9ecaaa; border: 1px solid rgba(62, 122, 78, 0.5); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
 .globe-pos-1 .globe-copy { background: #e8f4ec; border-color: rgba(62, 122, 78, 0.45); }
-.globe-pos-2 { background: #e4d4a0; border: 1px solid rgba(168, 138, 58, 0.5); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
-.globe-pos-2 .globe-copy { background: #f8f4e4; border-color: rgba(168, 138, 58, 0.45); }
-.globe-pos-3 { background: #8fc4dc; border: 1px solid rgba(58, 122, 158, 0.5); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-2 .globe-drop { background: #e4d4a0; border: 1px solid rgba(168, 138, 58, 0.5); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-2 .globe-copy { background: #f8f4e4; border-color: rgba(168, 98, 70, 0.45); }
+.globe-pos-3 .globe-drop { background: #8fc4dc; border: 1px solid rgba(58, 122, 158, 0.5); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
 .globe-pos-3 .globe-copy { background: #e4f2f8; border-color: rgba(58, 122, 158, 0.45); }
-.globe-pos-4 { background: #ebcfc0; border: 1px solid rgba(168, 98, 70, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
+.globe-pos-4 .globe-drop { background: #ebcfc0; border: 1px solid rgba(168, 98, 70, 0.42); border-radius: 1.35rem; padding: 0.55rem 0.7rem 0.7rem; }
 .globe-pos-4 .globe-copy { background: #f8eee8; border-color: rgba(168, 98, 70, 0.4); }
 .globe-name { display: block; font-family: var(--font-display), sans-serif; font-size: 0.92rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: #1e2a4a; }
 .globe-cue { display: block; margin-top: 0.08rem; font-size: 0.72rem; font-weight: 600; line-height: 1.25; color: #1e2a4a; }
@@ -1005,25 +1092,15 @@ const JOURNEY_GLOBE = `
   .globe-name { font-size: 1.12rem; }
   .globe-cue { font-size: 0.82rem; }
 }
-.pitch-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; border-radius: 1.25rem; border: 1px solid rgba(62, 122, 78, 0.45); background: #e8f4ec; padding: 1rem 1.1rem; color: inherit; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease; }
-.pitch-card:hover, .pitch-card:focus-visible { transform: translateY(-6px); border-color: #2f6a42; background: #f4faf6; }
+.pitch-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; border-radius: 1.25rem; border: 1px solid rgba(201,164,74,0.3); background: #fffdf8; padding: 1rem 1.1rem; color: inherit; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease; }
+.pitch-card:hover, .pitch-card:focus-visible { transform: translateY(-6px); border-color: #c9a44a; background: #fff; }
 .slot-pop { animation: slot-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.slot-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; border-radius: 1rem; border: 1px solid rgba(62, 122, 78, 0.45); background: #e8f4ec; padding: 0.95rem 0.8rem; text-align: left; color: #1e2a4a; cursor: pointer; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease; }
-.slot-tile:hover:not(:disabled), .slot-tile:focus-visible { transform: translateY(-4px); border-color: #2f6a42; background: #f4faf6; }
+.slot-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; border-radius: 1rem; border: 1px solid rgba(201,164,74,0.3); background: #fffdf8; padding: 0.95rem 0.8rem; text-align: left; color: #1e2a4a; cursor: pointer; transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease; }
+.slot-tile:hover:not(:disabled), .slot-tile:focus-visible { transform: translateY(-4px); border-color: #c9a44a; }
 .slot-tile.is-taken { cursor: not-allowed; border-color: #a83c36; background: #d4a49c; color: #4a1816; box-shadow: inset 0 0 0 1px rgba(74, 24, 22, 0.18); }
-.offer-card { border-color: rgba(201,164,74,0.3); background: #fffdf8; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease, box-shadow 280ms ease; }
-.book-stage[data-mode="gym"] .offer-card:not([aria-pressed="true"]) { background: #f8f4e4; border-color: rgba(168, 138, 58, 0.45); }
-.book-stage[data-mode="pool"] .offer-card:not([aria-pressed="true"]) { background: #e4f2f8; border-color: rgba(58, 122, 158, 0.45); }
+.offer-card { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms ease, background-color 280ms ease, box-shadow 280ms ease; }
 .offer-card:hover, .offer-card:focus-visible { transform: translateY(-6px); border-color: #c9a44a; }
-.book-stage[data-mode="gym"] .offer-card:hover:not([aria-pressed="true"]), .book-stage[data-mode="gym"] .offer-card:focus-visible:not([aria-pressed="true"]) { border-color: #8a6d28; background: #fbf8ee; }
-.book-stage[data-mode="pool"] .offer-card:hover:not([aria-pressed="true"]), .book-stage[data-mode="pool"] .offer-card:focus-visible:not([aria-pressed="true"]) { border-color: #2a6d8c; background: #f3fafc; }
-.offer-card[aria-pressed="true"] { transform: translateY(-6px); border-color: #c9a44a; background: #c9a44a; box-shadow: 0 16px 32px -24px rgba(28,36,56,0.45); }
-.rail-dot.is-active { background: #c9a44a; color: #1e2a4a; }
-.rail-dot.is-done { background: #3b6ba8; color: #fffdf8; }
-.rail-dot.is-todo { background: rgba(30,42,74,0.15); color: #1e2a4a; }
-.book-stage[data-mode="pitch"] .rail-dot.is-done { background: #2f6a42; }
-.book-stage[data-mode="gym"] .rail-dot.is-done { background: #8a6d28; }
-.book-stage[data-mode="pool"] .rail-dot.is-done { background: #2a6d8c; }
+.offer-card[aria-pressed="true"] { transform: translateY(-6px); box-shadow: 0 16px 32px -24px rgba(28,36,56,0.45); }
 .commit-dock { animation: dock-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .rail-line { display: block; height: 1px; width: 1.25rem; background: rgba(30,42,74,0.12); }
 .rail-line.is-done { background: #c9a44a; transform-origin: left center; animation: gold-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -1032,7 +1109,8 @@ const JOURNEY_GLOBE = `
 .dialog-in { animation: dialog-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .veil-in { animation: veil-in 0.35s ease both; }
 @media (prefers-reduced-motion: reduce) {
-  .gold-draw, .slot-pop, .screen-forward, .screen-back, .orbit-ring-a, .orbit-ring-b, .globe-hold, .globe-spin, .meridian, .book-glow, .commit-dock, .rail-line.is-done, .sheen-btn::after, .dialog-in, .veil-in, .planet-wrap, .globe-scene .globe-btn { animation: none; }
+  .gold-draw, .slot-pop, .screen-forward, .screen-back, .orbit-ring-a, .orbit-ring-b, .orbit-sat, .planet, .planet-wrap, .planet-surface, .planet-shine, .orbit-belt, .book-stars, .globe-photo, .globe-drop, .globe-hold, .globe-spin, .meridian, .book-glow, .commit-dock, .rail-line.is-done, .sheen-btn::after, .dialog-in, .veil-in { animation: none; }
+  .globe-drop { opacity: 1; transform: none; }
   .book-stage, .pitch-card, .slot-tile, .offer-card, .globe-btn, .globe-hold { transition: none; }
   .globe-orbit:hover .globe-btn, .globe-orbit:focus-within .globe-btn, .globe-orbit:hover .globe-btn:hover, .globe-orbit:focus-within .globe-btn:focus-visible, .pitch-card:hover, .pitch-card:focus-visible, .slot-tile:hover:not(:disabled), .offer-card:hover, .offer-card:focus-visible, .offer-card[aria-pressed="true"] { transform: none; }
 }

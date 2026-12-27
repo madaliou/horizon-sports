@@ -59,7 +59,7 @@ export function HomeFrame({
   return (
     <>
     <section className="relative">
-      <div className="relative h-[30rem] md:h-[38rem]">
+      <div className="relative h-[32rem] md:h-[44rem] lg:h-[48rem]">
         <HeroStage
           slides={slides}
           fallback={brand.name}
@@ -68,32 +68,30 @@ export function HomeFrame({
           subtitle={t.home.subtitle}
         />
       </div>
-      <div className="relative z-20 mx-auto -mt-12 w-full max-w-[90rem] px-5 md:-mt-16 md:px-8">{book}</div>
+      <div className="relative z-20 mx-auto w-full max-w-[90rem] px-5 pt-8 md:px-8 md:pt-12">{book}</div>
     </section>
 
-    <div className={`${places.length > 0 ? "mt-16" : ""} bg-[#f6f1e7]`}>
     {places.length > 0 ? (
-      <section className="pt-16 text-[#1e2a4a] md:pt-20" aria-labelledby="lieux">
-        <div className="mx-auto w-full max-w-[90rem] px-5 pb-20 md:px-8 md:pb-24">
+      <section className="pt-20 text-[#1e2a4a] md:pt-28" aria-labelledby="lieux">
+        <div className="mx-auto w-full max-w-[90rem] px-5 md:px-8">
           <span className="block h-1 w-14 bg-[#c9a44a]" />
-          <h2 id="lieux" className="mt-4 font-display text-4xl tracking-tight md:text-5xl">
+          <h2 id="lieux" className="mt-5 font-display text-4xl tracking-tight md:text-5xl">
             {t.facilities.title}
           </h2>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-[#1e2a4a]/75 md:text-lg">{t.home.lede}</p>
-          <PlaceGlobe className="mt-8" see={t.home.sheet} grid="grid-cols-2 lg:grid-cols-4" cards={places} />
+          <p className="mt-4 max-w-2xl text-base leading-7 text-[#1e2a4a]/70 md:text-lg">{t.home.lede}</p>
+          <PlaceGlobe className="mt-10" see={t.home.sheet} grid="grid-cols-2 lg:grid-cols-4" cards={places} />
         </div>
       </section>
     ) : null}
 
     <section
-      className={`relative z-20 mx-auto w-full max-w-[90rem] px-5 pb-8 text-[#1e2a4a] md:px-8 md:pb-10 ${places.length > 0 ? "-mt-12 md:-mt-16" : "pt-16 md:pt-20"}`}
+      className={`mx-auto w-full max-w-[90rem] px-5 text-[#1e2a4a] md:px-8 ${places.length > 0 ? "pt-20 md:pt-28" : "pt-16 md:pt-20"} pb-8 md:pb-12`}
       aria-labelledby="tarifs-vitrine"
     >
-      <div className="rounded-[2rem] border border-[#c9a44a]/30 bg-[#fffdf8] px-4 py-8 shadow-[0_24px_48px_-32px_rgba(201,164,74,0.4)] md:px-8 md:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="block h-1 w-14 bg-[#c9a44a]" />
-          <p className="mt-4 text-xs tracking-[0.22em] text-[#c9a44a] uppercase">{t.prices.modelsEyebrow}</p>
+          <p className="mt-5 text-xs tracking-[0.22em] text-[#c9a44a] uppercase">{t.prices.modelsEyebrow}</p>
           <h2 id="tarifs-vitrine" className="mt-2 font-display text-4xl tracking-tight text-[#1e2a4a] md:text-5xl">
             {t.prices.modelsTitle}
           </h2>
@@ -102,7 +100,7 @@ export function HomeFrame({
           {t.nav.prices} →
         </Link>
       </div>
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {(pitches.length > 0
           ? pitches
           : [{ name: t.prices.modes[0].title, path: t.prices.modes[0].path, slug: "", lines: [] }]
@@ -111,7 +109,6 @@ export function HomeFrame({
             <ModelCard
               href={pitches.length > 0 ? `${href("/")}?terrain=${pitch.slug}#reserver` : journeyHref(href, pitch.path)}
               title={pitch.name}
-              path={pitch.path}
               text={t.prices.slot}
               lines={pitch.lines}
               empty={pitches.length > 0 ? t.prices.missing : undefined}
@@ -121,13 +118,12 @@ export function HomeFrame({
           </li>
         ))}
       </ul>
-      <ul className="mt-4 grid gap-4 lg:grid-cols-2">
+      <ul className="mt-5 grid gap-5 lg:grid-cols-2">
         {t.prices.modes.slice(1).map((mode) => (
           <li key={mode.path}>
             <ModelCard
               href={journeyHref(href, mode.path)}
               title={mode.title}
-              path={mode.path}
               text={mode.text}
               lines={modes?.find((item) => item.path === mode.path)?.lines ?? []}
               empty={modes ? t.prices.missing : undefined}
@@ -137,30 +133,20 @@ export function HomeFrame({
           </li>
         ))}
       </ul>
-      </div>
     </section>
-    </div>
 
     <LifeMarks />
     </>
   )
 }
 
-function cardTone(path: string, title: string) {
-  const name = `${path} ${title}`.toLowerCase()
-  if (name.includes("piscine")) return { fill: "bg-[#dceef4]", bar: "bg-[#5a96aa]", border: "border-[#5a96aa]/25", hover: "hover:bg-[#e8f4f8]" }
-  if (name.includes("salle-de-gym") || name.includes("gym")) return { fill: "bg-[#dceae8]", bar: "bg-[#5a908c]", border: "border-[#5a908c]/25", hover: "hover:bg-[#e8f3f2]" }
-  if (name.includes("petit-terrain") || name.includes("moins grand")) return { fill: "bg-[#e8f0d4]", bar: "bg-[#86a45c]", border: "border-[#86a45c]/25", hover: "hover:bg-[#f1f6e4]" }
-  if (name.includes("football") || name.includes("foot")) return { fill: "bg-[#dceee2]", bar: "bg-[#5a9070]", border: "border-[#5a9070]/25", hover: "hover:bg-[#e8f4ec]" }
-  if (name.includes("tennis")) return { fill: "bg-[#f3edd4]", bar: "bg-[#b8a46e]", border: "border-[#b8a46e]/25", hover: "hover:bg-[#f8f4e4]" }
-  if (name.includes("basket")) return { fill: "bg-[#f4e4d8]", bar: "bg-[#c49474]", border: "border-[#c49474]/25", hover: "hover:bg-[#f8eee8]" }
-  return { fill: "bg-[#f6f1e7]", bar: "bg-[#c9a44a]", border: "border-[#c9a44a]/30", hover: "hover:bg-[#fffdf8]" }
+function cardTone() {
+  return { fill: "bg-[#fffdf8]", bar: "bg-[#c9a44a]", border: "border-[#1e2a4a]/10", hover: "hover:bg-[#fffdf8]" }
 }
 
 function ModelCard({
   href,
   title,
-  path,
   text,
   lines,
   empty,
@@ -169,22 +155,21 @@ function ModelCard({
 }: {
   href: string
   title: string
-  path: string
   text: string
   lines: { label: string; amount: number }[]
   empty?: string
   action: string
   currency: string
 }) {
-  const tone = cardTone(path, title)
+  const tone = cardTone()
   return (
     <Link
       href={href}
-      className={`group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border ${tone.border} ${tone.fill} text-[#1e2a4a] transition duration-300 hover:-translate-y-1 hover:border-[#c9a44a] ${tone.hover} hover:shadow-[0_24px_48px_-28px_rgba(201,164,74,0.55)]`}
+      className={`group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border ${tone.border} ${tone.fill} text-[#1e2a4a] transition duration-300 hover:-translate-y-1 hover:border-[#c9a44a] ${tone.hover} hover:shadow-[0_28px_56px_-32px_rgba(30,42,74,0.35)]`}
     >
       <span className={`block h-1 w-full ${tone.bar}`} />
-      <span className="block px-6 pt-5 font-display text-2xl leading-tight tracking-tight text-[#1e2a4a] md:text-3xl">{title}</span>
-      <span className="flex flex-1 flex-col px-6 pt-1 pb-6">
+      <span className="block px-6 pt-6 font-display text-2xl leading-tight tracking-tight text-[#1e2a4a] md:px-7 md:text-3xl">{title}</span>
+      <span className="flex flex-1 flex-col px-6 pt-2 pb-7 md:px-7">
         <p className="pb-2 text-base leading-6 text-[#1e2a4a]">{text}</p>
         <ul>
           {lines.length === 0 && empty ? (

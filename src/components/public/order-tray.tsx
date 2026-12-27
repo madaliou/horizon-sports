@@ -10,6 +10,8 @@ import { submitMenuOrder } from "@/modules/orders/actions"
 import { PaySpinner } from "./pay-spinner"
 import { PhoneField } from "./phone-field"
 
+import { cancelClass, dangerClass, SiteDialog } from "@/components/site-dialog"
+
 export type BasketLine = {
   name: string
   label: string
@@ -50,10 +52,12 @@ export function OrderTray({
   onClose: () => void
 }) {
   const [note, setNote] = useState("")
+  const [takeaway, setTakeaway] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reference, setReference] = useState<string | null>(null)
   const [more, setMore] = useState(false)
+  const [clearing, setClearing] = useState(false)
   const [kind, setKind] = useState<"DISH" | "DRINK">(() => (catalog.drinks.some((item) => item.name === lines[0]?.name) ? "DISH" : "DRINK"))
   const [query, setQuery] = useState("")
   const total = lines.reduce((sum, line) => sum + line.price * line.quantity, 0)
@@ -61,12 +65,14 @@ export function OrderTray({
   const pool = (kind === "DISH" ? catalog.dishes : catalog.drinks).filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()))
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const clearingRef = useRef(clearing)
+  clearingRef.current = clearing
 
   useEffect(() => {
     const previous = document.body.style.overflow
     document.body.style.overflow = "hidden"
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onCloseRef.current()
+      if (event.key === "Escape" && !clearingRef.current) onCloseRef.current()
     }
     function onShow(event: PageTransitionEvent) {
       if (event.persisted) setPending(false)
@@ -95,6 +101,7 @@ export function OrderTray({
       country: table ? undefined : String(formData.get("country") ?? ""),
       locale,
       note,
+      takeaway,
       items: lines.map((line) => ({ name: line.name, quantity: line.quantity })),
     })
     if (!result.ok) {
@@ -131,6 +138,10 @@ export function OrderTray({
     )
   }
 
+  function drop(name: string) {
+    onChange(lines.filter((line) => line.name !== name))
+  }
+
   function addPick(item: MenuPick) {
     const found = lines.find((line) => line.name === item.name)
     if (!found) {
@@ -138,6 +149,11 @@ export function OrderTray({
       return
     }
     onChange(lines.map((line) => (line.name === item.name ? { ...line, quantity: Math.min(12, line.quantity + 1) } : line)))
+  }
+
+  function emptyAll() {
+    setClearing(false)
+    onChange([])
   }
 
   return (
@@ -169,22 +185,31 @@ export function OrderTray({
             <div className="min-h-0 flex-1 overflow-auto px-5 pb-4">
               <ul className="mt-4">
                 {lines.map((line) => (
-                  <li key={line.name} className="flex items-center justify-between gap-3 border-b border-[#1e2a4a]/10 py-3">
-                    <span className="min-w-0">
-                      <span className="block font-display text-xl leading-tight tracking-tight text-[#1e2a4a]">{line.label}</span>
-                      <span className="text-xs text-[#5c6478] tabular-nums">
-                        {formatXof(line.price)} {currency}
+                  <li key={line.name} className="border-b border-[#1e2a4a]/10 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block font-display text-xl leading-tight tracking-tight text-[#1e2a4a]">{line.label}</span>
+                        <span className="mt-1 block text-sm text-[#5c6478] tabular-nums">
+                          {formatXof(line.price)} {currency}
+                        </span>
                       </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1">
-                      <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full bg-[#f6f1e7] text-xl text-[#1e2a4a]" onClick={() => change(line.name, -1)} aria-label={copy.remove}>
-                        −
-                      </button>
-                      <span className="w-6 text-center text-base tabular-nums">{line.quantity}</span>
-                      <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full bg-[#3b6ba8] text-xl text-[#fffdf8]" onClick={() => change(line.name, 1)} aria-label={copy.add}>
-                        +
-                      </button>
-                    </span>
+                      <span className="flex shrink-0 items-center gap-1">
+                        <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full bg-[#f6f1e7] text-xl text-[#1e2a4a]" onClick={() => change(line.name, -1)} aria-label={copy.decrease}>
+                          −
+                        </button>
+                        <span className="w-6 text-center text-base tabular-nums">{line.quantity}</span>
+                        <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full bg-[#3b6ba8] text-xl text-[#fffdf8]" onClick={() => change(line.name, 1)} aria-label={copy.increase}>
+                          +
+                        </button>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => drop(line.name)}
+                      className="mt-4 inline-flex h-11 cursor-pointer items-center rounded-full border border-[#8a3a2a]/35 px-4 text-base text-[#8a3a2a]"
+                    >
+                      {copy.remove}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -245,6 +270,27 @@ export function OrderTray({
                   void send(new FormData(event.currentTarget))
                 }}
               >
+                <fieldset className="grid gap-2 text-[#1e2a4a]">
+                  <legend className="text-sm">{copy.serveTitle}</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { value: false, label: copy.dineIn },
+                      { value: true, label: copy.takeaway },
+                    ].map((choice) => (
+                      <button
+                        key={choice.label}
+                        type="button"
+                        aria-pressed={takeaway === choice.value}
+                        onClick={() => setTakeaway(choice.value)}
+                        className={`h-12 cursor-pointer rounded-full text-base ${
+                          takeaway === choice.value ? "bg-[#3b6ba8] text-[#fffdf8]" : "border border-[#1e2a4a]/15 bg-[#fffdf8] text-[#1e2a4a]"
+                        }`}
+                      >
+                        {choice.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
                 {table ? (
                   <div className="rounded-2xl bg-[#f6f1e7] px-4 py-3 text-[#1e2a4a]">
                     <p className="flex items-baseline justify-between gap-3">
@@ -268,6 +314,13 @@ export function OrderTray({
                   <input value={note} onChange={(event) => setNote(event.target.value)} className="h-12 rounded-xl border border-[#1e2a4a]/15 px-3 text-base" />
                 </label>
                 {error ? <p className="text-sm text-[#8a3a2a]">{error}</p> : null}
+                <button
+                  type="button"
+                  onClick={() => setClearing(true)}
+                  className="h-12 w-full cursor-pointer rounded-full border border-[#8a3a2a]/35 text-base text-[#8a3a2a]"
+                >
+                  {copy.emptyBasket}
+                </button>
               </form>
             </div>
             <div className="shrink-0 border-t border-[#1e2a4a]/10 bg-[#fffdf8] px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -286,6 +339,18 @@ export function OrderTray({
           </>
         )}
       </section>
+      {clearing ? (
+        <SiteDialog title={copy.confirmEmpty} text={copy.confirmEmptyText} onClose={() => setClearing(false)}>
+          <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+            <button type="button" onClick={() => setClearing(false)} className={cancelClass}>
+              {copy.cancelAdd}
+            </button>
+            <button type="button" onClick={emptyAll} className={dangerClass}>
+              {copy.confirmEmptyAction}
+            </button>
+          </div>
+        </SiteDialog>
+      ) : null}
     </div>
   )
 }

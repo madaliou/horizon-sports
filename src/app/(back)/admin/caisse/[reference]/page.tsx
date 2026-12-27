@@ -40,6 +40,7 @@ async function Slip({ params }: { params: Params }) {
       <h1 className="mt-2 text-center font-display text-3xl">{paid ? "Reçu" : "Addition"}</h1>
       <p className="mt-3 text-center text-sm">
         {ticket.tableLabel ?? (ticket.remote ? "À distance" : "Sans table")}
+        {ticket.takeaway ? " · À emporter" : ""}
       </p>
       <p className="text-center text-sm text-muted">
         {ticket.reference} · {stamp}

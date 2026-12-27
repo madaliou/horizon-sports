@@ -29,6 +29,7 @@ const orderSchema = z.object({
   country: z.string().trim().optional().transform((value) => (value && value.length === 2 ? value : undefined)),
   locale: z.enum(["fr", "en"]).optional().default("fr"),
   note: z.string().trim().max(255).optional().default(""),
+  takeaway: z.boolean().optional().default(false),
   items: z.array(lineSchema).min(1).max(20),
 })
 
@@ -86,6 +87,7 @@ export async function placeServiceOrder(input: PlaceOrderInput): Promise<PlaceOr
       tableLabel: spot?.name ?? null,
       remote,
       phone,
+      takeaway: parsed.data.takeaway,
       ...(remote ? { status: "AWAITING_PAYMENT" as const } : {}),
       note: parsed.data.note || null,
       totalAmount,

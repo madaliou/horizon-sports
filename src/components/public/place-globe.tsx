@@ -18,23 +18,22 @@ export function PlaceGlobe({
   return (
     <div className={`place-globe ${className}`}>
       <style href="place-globe">{GLOBE_CSS}</style>
-      <ul className={`grid gap-5 pt-6 pr-3 ${grid}`}>
+      <ul className={`grid gap-6 md:gap-8 ${grid}`}>
         {cards.map((card) => (
           <li key={card.href}>
-            <Link href={card.href} className="group relative flex h-full min-h-[17rem] flex-col overflow-visible rounded-2xl border border-[#1e2a4a]/20 text-[#fffdf8] md:min-h-[20rem]">
+            <Link href={card.href} className="group relative flex h-full min-h-[19rem] flex-col overflow-hidden rounded-2xl border border-[#1e2a4a]/12 text-[#fffdf8] md:min-h-[23rem]">
               <span className="absolute inset-0 overflow-hidden rounded-2xl">
               {card.image ? (
-                <img src={card.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+                <img src={card.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
               ) : (
                 <span className="absolute inset-0 bg-[#3b6ba8]" />
               )}
-              <span className="absolute inset-0 bg-[#1e2a4a]/15" />
-              <span className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#1e2a4a]/78 via-[#1e2a4a]/35 to-transparent" />
+              <span className="absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-[#1e2a4a]/72 via-[#1e2a4a]/22 to-transparent" />
               </span>
               <span className="place-badge pointer-events-none">
                 <Icon name={card.icon} disc="bg-[#c9a44a] text-[#1e2a4a] shadow-[0_8px_18px_-6px_rgba(30,42,74,0.45)]" />
               </span>
-              <span className="relative mt-auto flex flex-col px-5 pt-8 pb-6 md:px-6">
+              <span className="relative mt-auto flex flex-col px-5 pt-10 pb-6 md:px-6">
               <span className="font-display text-2xl tracking-tight text-[#fffdf8] [text-shadow:0_2px_14px_rgba(30,42,74,0.55)] md:text-3xl">{card.title}</span>
               <span className="mt-2 max-w-sm text-base leading-6 text-[#fffdf8] [text-shadow:0_1px_10px_rgba(30,42,74,0.5)]">{card.text}</span>
               <span className="mt-auto inline-flex items-center gap-2 pt-5 text-base text-[#e4c56e]">
@@ -71,10 +70,9 @@ const GLOBE_CSS = `
 .place-globe li { overflow: visible; }
 .place-globe .place-badge {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 1rem;
+  right: 1rem;
   z-index: 3;
-  transform: translate(42%, -42%);
 }
 .place-globe a, .pitch-globe a { transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out; }
 .place-globe li:hover a, .place-globe li:focus-within a,
